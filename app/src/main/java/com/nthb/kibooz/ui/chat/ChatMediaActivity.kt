@@ -4,17 +4,21 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.widget.ImageView
 import android.widget.MediaController
+import android.widget.VideoView
+import androidx.activity.compose.setContent
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.isVisible
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.nthb.kibooz.BuildConfig
 import com.nthb.kibooz.R
 import com.nthb.kibooz.appContainer
 import com.nthb.kibooz.data.remote.CHAT_MEDIA_VIDEO
 import com.nthb.kibooz.data.remote.ChatMessage
-import com.nthb.kibooz.databinding.ActivityChatMediaBinding
-import com.nthb.kibooz.util.InsetsUtil
+import com.nthb.kibooz.ui.theme.KiboozTheme
 
 /**
  * Satu foto atau video lampiran chat dalam layar penuh. Video diputar [android.widget.VideoView] di dalam
@@ -22,8 +26,16 @@ import com.nthb.kibooz.util.InsetsUtil
  */
 class ChatMediaActivity : AppCompatActivity() {
 
-    private val bindingDelegate = lazy { ActivityChatMediaBinding.inflate(layoutInflater) }
-    private val binding by bindingDelegate
+    private var ui by mutableStateOf(ChatMediaUi())
+
+    /** Pemutar video yang sedang tampil, atau null selama belum ada atau untuk foto. */
+    private var videoView: VideoView? = null
+
+    /** Mengisi foto ke ImageView yang dibuat layar, diset oleh [showPhoto]. */
+    private var photoHost: (ImageView) -> Unit = {}
+
+    /** Menyiapkan VideoView yang dibuat layar, diset oleh [showVideo]. */
+    private var videoHost: (VideoView) -> Unit = {}
 
     /** Posisi putar video, dipertahankan saat layar diputar atau ditinggal sebentar. */
     private var positionMillis = 0
@@ -41,22 +53,30 @@ class ChatMediaActivity : AppCompatActivity() {
             return
         }
 
-        setContentView(binding.root)
-        InsetsUtil.applySystemBarInsets(root = binding.root, headerView = binding.llTopBar)
-        binding.ivBack.setOnClickListener { finish() }
         positionMillis = savedInstanceState?.getInt(STATE_POSITION) ?: 0
         autoPlay = savedInstanceState?.getBoolean(STATE_AUTO_PLAY, true) ?: true
+
+        setContent {
+            KiboozTheme {
+                ChatMediaScreen(
+                    ui = ui,
+                    onBack = ::finish,
+                    onPhotoView = { photoHost(it) },
+                    onVideoView = { videoHost(it) }
+                )
+            }
+        }
 
         if (intent.getStringExtra(EXTRA_KIND) == CHAT_MEDIA_VIDEO) showVideo(url) else showPhoto(key, url)
     }
 
     override fun onPause() {
-        if (bindingDelegate.isInitialized()) {
-            // Durasi negatif berarti video belum siap, jadi keadaan yang tersimpan tidak ditimpa
-            val duration = binding.videoView.duration
+        // Durasi negatif berarti video belum siap, jadi keadaan yang tersimpan tidak ditimpa
+        videoView?.let { view ->
+            val duration = view.duration
             if (duration > 0) {
-                autoPlay = binding.videoView.isPlaying
-                val position = binding.videoView.currentPosition
+                autoPlay = view.isPlaying
+                val position = view.currentPosition
                 positionMillis = if (position < duration - END_MARGIN_MILLIS) position else 0
             }
         }
@@ -70,44 +90,46 @@ class ChatMediaActivity : AppCompatActivity() {
     }
 
     private fun showPhoto(key: String, url: String) {
-        binding.tvTitle.setText(R.string.chat_pratinjau_foto)
-        binding.ivPhoto.isVisible = true
-        appContainer.chatMediaLoader.showPhoto(binding.ivPhoto, key, url, full = true) { loaded ->
-            binding.progress.isVisible = false
-            // Gambar kecil yang sudah tersimpan tetap tampil walaupun yang besar gagal
-            if (!loaded && binding.ivPhoto.drawable == null) showError(R.string.chat_foto_gagal_dibuka)
+        ui = ui.copy(title = R.string.chat_pratinjau_foto, showPhoto = true)
+        photoHost = { view ->
+            appContainer.chatMediaLoader.showPhoto(view, key, url, full = true) { loaded ->
+                ui = ui.copy(loading = false)
+                // Gambar kecil yang sudah tersimpan tetap tampil walaupun yang besar gagal
+                if (!loaded && view.drawable == null) showError(R.string.chat_foto_gagal_dibuka)
+            }
         }
     }
 
     private fun showVideo(url: String) {
-        binding.tvTitle.setText(R.string.chat_pratinjau_video)
+        ui = ui.copy(title = R.string.chat_pratinjau_video)
         // Alamat tanpa TLS ditolak selagi API memakai TLS, sama seperti pada unduhan foto
         if (url.startsWith("http://", ignoreCase = true) && BuildConfig.API_BASE_URL.startsWith("https://")) {
             showError(R.string.chat_video_gagal)
             return
         }
-        binding.videoView.isVisible = true
+        ui = ui.copy(showVideo = true)
 
-        val controls = MediaController(this)
-        controls.setAnchorView(binding.videoView)
-        binding.videoView.setMediaController(controls)
-        binding.videoView.setOnPreparedListener {
-            binding.progress.isVisible = false
-            binding.videoView.seekTo(positionMillis)
-            if (autoPlay) binding.videoView.start()
-            controls.show()
+        videoHost = { view ->
+            videoView = view
+            val controls = MediaController(this)
+            controls.setAnchorView(view)
+            view.setMediaController(controls)
+            view.setOnPreparedListener {
+                ui = ui.copy(loading = false)
+                view.seekTo(positionMillis)
+                if (autoPlay) view.start()
+                controls.show()
+            }
+            view.setOnErrorListener { _, _, _ ->
+                showError(R.string.chat_video_gagal)
+                true
+            }
+            view.setVideoURI(Uri.parse(url))
         }
-        binding.videoView.setOnErrorListener { _, _, _ ->
-            showError(R.string.chat_video_gagal)
-            true
-        }
-        binding.videoView.setVideoURI(Uri.parse(url))
     }
 
     private fun showError(@StringRes message: Int) {
-        binding.progress.isVisible = false
-        binding.tvError.setText(message)
-        binding.tvError.isVisible = true
+        ui = ui.copy(loading = false, error = message)
     }
 
     companion object {
