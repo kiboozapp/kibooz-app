@@ -30,6 +30,11 @@ class ReviewScanMoodStylesTest {
         assertEquals("abXcd", limitedNotes(SHORT, "abXYZcd", FULL.length))
     }
 
+    @Test
+    fun `a cut that falls inside an emoji drops the lone half`() {
+        assertEquals("${FULL}!", limitedNotes("$FULL!", "$FULL!\uD83D\uDE00", FULL.length + 2))
+    }
+
     private companion object {
         const val FULL = "abcde"
         const val SHORT = "abcd"

@@ -532,7 +532,8 @@ internal fun limitedNotes(old: String, new: String, max: Int): String {
     val inserted = new.substring(prefix, new.length - suffix)
     // Yang dipertahankan dari teks lama adalah awalan dan akhiran yang sama, selebihnya diganti oleh sisipan
     val room = (max - prefix - suffix).coerceAtLeast(0)
-    return old.take(prefix) + inserted.take(room) + old.takeLast(suffix)
+    val cut = inserted.take(room).let { if (it.isNotEmpty() && it.last().isHighSurrogate()) it.dropLast(1) else it }
+    return old.take(prefix) + cut + old.takeLast(suffix)
 }
 
 /** Bilah simpan di bawah. Warna tombol simpan tetap ungu saat nonaktif, seperti MaterialButton di layar XML. */
