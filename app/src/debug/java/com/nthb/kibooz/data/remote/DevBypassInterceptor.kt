@@ -142,7 +142,7 @@ class DevBypassInterceptor(
             ?: handleMockClassAndStudents(path, method)
             ?: handleMockClassroomContent(path, method, body, subjectCode, generalOnly)
             ?: handleMockTrashAndGuidance(path)
-            ?: handleMockActivityAndNotifications(path, method)
+            ?: handleMockActivityAndNotifications(path, method, body)
 
     private fun handleMockProfileAndDashboard(
         path: String,
@@ -198,12 +198,22 @@ class DevBypassInterceptor(
         else -> null
     }
 
-    private fun handleMockActivityAndNotifications(path: String, method: String): String? = when {
+    private fun handleMockActivityAndNotifications(path: String, method: String, body: Map<String, Any?>): String? = when {
+        path.endsWith("/guru/mood/log/batch") -> mockMoodBatchJson(body)
         path.endsWith("/guru/history") -> mockGuruHistoryJson()
         path.contains("/history") -> mockWaliHistoryJson()
         path.contains("/mood/scan") -> """{"success": true, "message": "Hasil scan berhasil disimpan"}"""
         path.contains("/notifications") -> handleMockNotifications(path, method)
         else -> null
+    }
+
+    /** Satu catatan tiruan untuk tiap entri yang dikirim, supaya simpan hasil scan selesai tanpa server. */
+    private fun mockMoodBatchJson(body: Map<String, Any?>): String {
+        val entries = (body["entries"] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>()
+        val logs = entries.mapIndexed { index, entry ->
+            """{"logId": "mock-log-${index + 1}", "studentId": "${entry["studentId"]}", "recordedAt": "2026-11-28T08:00:00Z"}"""
+        }.joinToString(",")
+        return """{"success": true, "message": "Mood tersimpan", "data": {"logs": [$logs]}}"""
     }
 
     private fun mockGuruProfileJson(): String = """
