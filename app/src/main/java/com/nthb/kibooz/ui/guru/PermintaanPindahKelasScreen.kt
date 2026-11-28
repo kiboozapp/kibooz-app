@@ -26,6 +26,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
@@ -258,7 +259,7 @@ private fun RejectButton(enabled: Boolean, modifier: Modifier, onClick: () -> Un
     val red = colorResource(R.color.kibooz_red_danger)
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.height(ActionPill),
+        modifier = modifier.minimumInteractiveComponentSize().height(ActionPill),
         enabled = enabled,
         shape = ActionShape,
         border = BorderStroke(1.dp, red),
@@ -273,7 +274,7 @@ private fun AcceptButton(enabled: Boolean, modifier: Modifier, onClick: () -> Un
     val purple = colorResource(R.color.kibooz_primary_purple)
     Button(
         onClick = onClick,
-        modifier = modifier.height(ActionPill),
+        modifier = modifier.minimumInteractiveComponentSize().height(ActionPill),
         enabled = enabled,
         shape = ActionShape,
         colors = ButtonDefaults.buttonColors(
