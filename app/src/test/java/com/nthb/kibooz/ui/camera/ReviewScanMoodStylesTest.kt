@@ -32,7 +32,7 @@ class ReviewScanMoodStylesTest {
 
     @Test
     fun `a cut that falls inside an emoji drops the lone half`() {
-        assertEquals("${FULL}!", limitedNotes("$FULL!", "$FULL!\uD83D\uDE00", FULL.length + 2))
+        assertEquals("$FULL!", limitedNotes("$FULL!", "$FULL!\uD83D\uDE00", FULL.length + 2))
     }
 
     private companion object {
