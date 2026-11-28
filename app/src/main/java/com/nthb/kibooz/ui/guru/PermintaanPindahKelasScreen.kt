@@ -287,13 +287,14 @@ private fun AcceptButton(enabled: Boolean, modifier: Modifier, onClick: () -> Un
 
 private val NoActions = PermintaanPindahActions({}, {}, {}, {})
 private val SampleRequest = ClassMoveRequest("r1", "s1", "Rani Pratama", "2026-11-25T07:05:00Z")
+private const val SAMPLE_SUBTITLE = "Tinjau pengajuan masuk ke kelas 1A"
 
 @Preview(showBackground = true, heightDp = 640)
 @Composable
 private fun PermintaanPindahListPreview() {
     KiboozTheme {
         PermintaanPindahKelasScreen(
-            subtitle = "Tinjau pengajuan masuk ke kelas 1A",
+            subtitle = SAMPLE_SUBTITLE,
             state = PermintaanPindahState(loading = false, requests = listOf(SampleRequest)),
             snackbarHostState = SnackbarHostState(),
             actions = NoActions
@@ -306,7 +307,7 @@ private fun PermintaanPindahListPreview() {
 private fun PermintaanPindahEmptyPreview() {
     KiboozTheme {
         PermintaanPindahKelasScreen(
-            subtitle = "Tinjau pengajuan masuk ke kelas 1A",
+            subtitle = SAMPLE_SUBTITLE,
             state = PermintaanPindahState(loading = false),
             snackbarHostState = SnackbarHostState(),
             actions = NoActions
@@ -319,7 +320,7 @@ private fun PermintaanPindahEmptyPreview() {
 private fun PermintaanPindahOutagePreview() {
     KiboozTheme {
         PermintaanPindahKelasScreen(
-            subtitle = "Tinjau pengajuan masuk ke kelas 1A",
+            subtitle = SAMPLE_SUBTITLE,
             state = PermintaanPindahState(loading = false, loadError = R.string.error_network, outage = OutageKind.OFFLINE),
             snackbarHostState = SnackbarHostState(),
             actions = NoActions
