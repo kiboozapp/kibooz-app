@@ -76,6 +76,8 @@ private val TEXT_BUTTON_PADDING = 12.dp
 /** Jarak samping tiga tombol aksi kelas di layar XML. */
 private val ACTION_BUTTON_PADDING = 4.dp
 
+/** Sudut bilah bawah layar ini, sama dengan bg_card_white di layar XML. */
+private val BAR_CORNER = 24.dp
 private const val FALLBACK_CLASS_NAME = "ini"
 
 private val HeaderShape = RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp)
@@ -117,7 +119,12 @@ internal fun RuangKelasGuruScreen(
     actions: RuangKelasGuruActions,
     cardActions: ClassCardActions
 ) {
-    KiboozGuruScaffold(selected = GuruTab.CLASS, onTab = actions.onTab, onScan = actions.onScan) {
+    KiboozGuruScaffold(
+        selected = GuruTab.CLASS,
+        onTab = actions.onTab,
+        onScan = actions.onScan,
+        barShape = RoundedCornerShape(BAR_CORNER)
+    ) {
         Box(Modifier.fillMaxSize().background(colorResource(R.color.kibooz_background))) {
             Column(Modifier.fillMaxSize()) {
                 Header(actions.onBack)
