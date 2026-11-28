@@ -15,6 +15,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.nthb.kibooz.BuildConfig
 import com.nthb.kibooz.R
 import com.nthb.kibooz.appContainer
+import com.nthb.kibooz.data.repository.bypassLogin
 import com.nthb.kibooz.data.session.Role
 import com.nthb.kibooz.data.session.Session
 import com.nthb.kibooz.data.session.SessionUser

@@ -6,8 +6,10 @@ import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -85,5 +87,18 @@ class DevBypassInterceptorForumTest {
         assertTrue(history.contains("\"limit\": 30"))
         val moveRequests = mockBody(client, "wali/children/child-1/move-requests")
         assertTrue(moveRequests.contains("move-req-demo-1"))
+    }
+
+    @Test
+    fun `mock mood batch route answers one log for each entry`() {
+        val body = """{"classId":"c1","entries":[{"studentId":"s1"},{"studentId":"s2"}]}"""
+            .toRequestBody("application/json".toMediaType())
+        val request = Request.Builder().url("https://kibooz.invalid/api/v1/guru/mood/log/batch").post(body).build()
+
+        val answer = bypassClient().newCall(request).execute().use { it.body?.string().orEmpty() }
+
+        assertTrue(answer.contains("mock-log-1"))
+        assertTrue(answer.contains("mock-log-2"))
+        assertTrue(answer.contains("s2"))
     }
 }

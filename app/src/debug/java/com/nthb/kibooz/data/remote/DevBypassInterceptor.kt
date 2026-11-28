@@ -83,12 +83,12 @@ class DevBypassInterceptor(
     )
 
     private var mockGuruName = "Tika Sartika, S.Pd"
-    private var mockGuruPhone = "081234567890"
+    private var mockGuruPhone = MOCK_PHONE
     private var mockGuruAddress = "Jl. Melati No. 14, Lowokwaru, Kota Malang"
 
     private var mockWaliName = "Budi Santoso"
-    private var mockWaliPhone = "081234567890"
-    private var mockWaliWhatsapp = "081234567890"
+    private var mockWaliPhone = MOCK_PHONE
+    private var mockWaliWhatsapp = MOCK_PHONE
     private var mockWaliAddress = "Jl. Pendidikan No. 12, Malang"
 
     override fun intercept(chain: Interceptor.Chain): Response {
@@ -142,7 +142,7 @@ class DevBypassInterceptor(
             ?: handleMockClassAndStudents(path, method)
             ?: handleMockClassroomContent(path, method, body, subjectCode, generalOnly)
             ?: handleMockTrashAndGuidance(path)
-            ?: handleMockActivityAndNotifications(path, method)
+            ?: handleMockActivityAndNotifications(path, method, body)
 
     private fun handleMockProfileAndDashboard(
         path: String,
@@ -198,12 +198,22 @@ class DevBypassInterceptor(
         else -> null
     }
 
-    private fun handleMockActivityAndNotifications(path: String, method: String): String? = when {
+    private fun handleMockActivityAndNotifications(path: String, method: String, body: Map<String, Any?>): String? = when {
+        path.endsWith("/guru/mood/log/batch") -> mockMoodBatchJson(body)
         path.endsWith("/guru/history") -> mockGuruHistoryJson()
         path.contains("/history") -> mockWaliHistoryJson()
         path.contains("/mood/scan") -> """{"success": true, "message": "Hasil scan berhasil disimpan"}"""
         path.contains("/notifications") -> handleMockNotifications(path, method)
         else -> null
+    }
+
+    /** Satu catatan tiruan untuk tiap entri yang dikirim, supaya simpan hasil scan selesai tanpa server. */
+    private fun mockMoodBatchJson(body: Map<String, Any?>): String {
+        val entries = (body["entries"] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>()
+        val logs = entries.mapIndexed { index, entry ->
+            """{"logId": "mock-log-${index + 1}", "studentId": ${jsonString(entry["studentId"].toString())}, "recordedAt": "2026-11-28T08:00:00Z"}"""
+        }.joinToString(",")
+        return """{"success": true, "message": "Mood tersimpan", "data": {"logs": [$logs]}}"""
     }
 
     private fun mockGuruProfileJson(): String = """
@@ -874,6 +884,7 @@ class DevBypassInterceptor(
         moshi.adapter(String::class.java).toJson(value)
 
     private companion object {
+        const val MOCK_PHONE = "081234567890"
         const val METHOD_GET = "GET"
         const val METHOD_POST = "POST"
         const val METHOD_PUT = "PUT"
