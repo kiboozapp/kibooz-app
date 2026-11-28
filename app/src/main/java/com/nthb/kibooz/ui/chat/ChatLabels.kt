@@ -30,6 +30,9 @@ fun ChatMessage.previewKind(): PreviewKind = when {
 fun ChatMessage.shownMedia(): ChatMedia? =
     media?.takeIf { !deleted && (it.kind == CHAT_MEDIA_PHOTO || it.kind == CHAT_MEDIA_VIDEO) }
 
+/** Kunci penyimpanan lampiran sebuah pesan. Id pesan hanya unik di dalam percakapannya. */
+fun ChatMessage.mediaCacheKey(): String = "$conversationId/$id"
+
 /** Ukuran berkas untuk dibaca orang, misalnya "320 KB" atau "3,2 MB". */
 fun fileSizeLabel(bytes: Long): String {
     if (bytes < BYTES_PER_MB) return "${((bytes + 1023) / 1024).coerceAtLeast(1)} KB"

@@ -195,8 +195,8 @@ private fun TopProgress() {
 }
 
 @Composable
-private fun Loading() {
-    val description = stringResource(R.string.chat_memuat)
+internal fun Loading(@StringRes label: Int = R.string.chat_memuat) {
+    val description = stringResource(label)
     Column(Modifier.fillMaxWidth().padding(top = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         CircularProgressIndicator(
             modifier = Modifier.semantics { contentDescription = description },
@@ -244,7 +244,7 @@ private fun Empty(tab: ChatListTab, role: UserRole?, onTab: (ChatListTab) -> Uni
 
 /** Judul, keterangan dan tombol di tengah layar, untuk keadaan gagal dan kosong. */
 @Composable
-private fun Message(title: String, body: String, action: String?, onAction: () -> Unit) {
+internal fun Message(title: String, body: String, action: String?, onAction: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(start = LIST_SIDE, top = 32.dp, end = LIST_SIDE),
         horizontalAlignment = Alignment.CenterHorizontally
