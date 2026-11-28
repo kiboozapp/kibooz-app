@@ -77,7 +77,11 @@ internal fun TemaKelasGuruScreen(title: String, joinCode: String, subtitle: Stri
                 )
                 Text(
                     text = title,
-                    modifier = Modifier.weight(1f).padding(start = 12.dp, end = 10.dp).semantics { heading() },
+                    // Margin kanan hanya ada selagi tombol kode kelas tampil, seperti constraint ke tombol yang GONE di layar XML
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 12.dp, end = if (joinCode.isBlank()) 0.dp else 10.dp)
+                        .semantics { heading() },
                     color = Color.White,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
