@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -388,7 +389,7 @@ private fun EmptyFilter(@StringRes message: Int) {
 
 /** Kartu putih bersudut bulat dengan garis tepi, dasar semua baris percakapan, kontak dan ruang kelas. */
 @Composable
-private fun RowCard(onClick: () -> Unit, content: @Composable () -> Unit) {
+private fun RowCard(onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
