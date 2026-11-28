@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Latar enam kartu tema belajar, putih di atasnya -->
+    <color name="mapel_seni">#F47B20</color>
+    <color name="mapel_bahasa">#F3A738</color>
+    <color name="mapel_logika">#4CB5AB</color>
+    <color name="mapel_motorik">#4EBA53</color>
+    <color name="mapel_agama">#EE5D6C</color>
+    <color name="mapel_sosial">#C72A35</color>
+    <!-- Banner pengajuan pindah kelas yang menunggu -->
+    <color name="pindah_banner_fill">#FFFBEB</color>
+    <color name="pindah_banner_stroke">#F59E0B</color>
+    <color name="pindah_banner_text">#92400E</color>
+</resources>

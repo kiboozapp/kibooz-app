@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ruang_wali_judul">Ruang Kelas</string>
+    <string name="ruang_wali_subjudul">Aktivitas kelas belajar, eksplorasi emosi &amp; materi si kecil</string>
+    <string name="ruang_wali_subjudul_kelas">Kelas Aktif: %1$s • 6 Tema Pembelajaran</string>
+    <string name="ruang_wali_cari_hint">Cari Tema Pembelajaran / Modul</string>
+    <string name="ruang_wali_mapel_seni">Seni &amp;\nKreativitas</string>
+    <string name="ruang_wali_mapel_bahasa">Bahasa &amp;\nKomunikasi</string>
+    <string name="ruang_wali_mapel_logika">Berpikir &amp;\nLogika</string>
+    <string name="ruang_wali_mapel_motorik">Belajar Fisik\nMotorik</string>
+    <string name="ruang_wali_mapel_agama">Nilai Agama\n&amp; Moral</string>
+    <string name="ruang_wali_mapel_sosial">Sosial &amp;\nEmotional</string>
+</resources>

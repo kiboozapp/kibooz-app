@@ -14,10 +14,13 @@ import com.nthb.kibooz.R
 /** Tab pada bilah bawah Wali. Tombol scan sampah di tengah bukan tab. */
 enum class WaliTab { HOME, WASTE, RANKING, PROFILE }
 
-/** Kerangka layar portal Wali, yaitu bilah bawah putih bersudut bulat dengan tombol scan sampah di tengah. Sama dengan bilah di layar XML. */
+/**
+ * Kerangka layar portal Wali, yaitu bilah bawah putih bersudut bulat dengan tombol scan sampah di tengah. Sama dengan bilah
+ * di layar XML. [selected] kosong untuk layar yang tidak menandai tab mana pun.
+ */
 @Composable
 fun KiboozWaliScaffold(
-    selected: WaliTab,
+    selected: WaliTab?,
     onTab: (WaliTab) -> Unit,
     onScan: () -> Unit,
     modifier: Modifier = Modifier,
@@ -43,7 +46,7 @@ fun KiboozWaliScaffold(
 @Composable
 private fun RowScope.WaliBarTab(
     tab: WaliTab,
-    selected: WaliTab,
+    selected: WaliTab?,
     @DrawableRes icon: Int,
     @StringRes label: Int,
     onTab: (WaliTab) -> Unit,
