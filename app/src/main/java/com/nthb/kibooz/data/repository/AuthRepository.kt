@@ -150,34 +150,6 @@ class AuthRepository(
         return ApiResult.Success(GoogleSignInOutcome.SignedIn(session.user), message)
     }
 
-    /** Shortcut bypass pengujian manual untuk login cepat sebagai Guru atau Wali. */
-    suspend fun bypassLogin(role: Role): SessionUser {
-        val user = if (role == Role.GURU) {
-            SessionUser(
-                id = "guru-bypass-1",
-                email = "guru.tika@kibooz.com",
-                fullName = "Tika Sartika, S.Pd",
-                role = Role.GURU,
-                avatarUrl = null
-            )
-        } else {
-            SessionUser(
-                id = "wali-bypass-1",
-                email = "budi.santoso@kibooz.com",
-                fullName = "Budi Santoso",
-                role = Role.WALI,
-                avatarUrl = null
-            )
-        }
-        val session = Session(
-            accessToken = "mock-bypass-token",
-            refreshToken = "mock-bypass-refresh-token",
-            user = user
-        )
-        persist(session)
-        return user
-    }
-
     /**
      * Mendaftar. Jika server memberi pasangan token seperti login, sesinya disimpan dengan cara yang sama dan
      * `deviceToken` dari balasan diingat untuk email ini. Jika server mewajibkan verifikasi email, balasannya
@@ -311,7 +283,7 @@ class AuthRepository(
         }
     }
 
-    private suspend fun persist(session: Session) {
+    internal suspend fun persist(session: Session) {
         try {
             store.writeSession(session)
         } finally {
