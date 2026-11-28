@@ -177,7 +177,8 @@ class ForumDiskusiActivity : AppCompatActivity() {
     private suspend fun loadForumCounts(classId: String, isWali: Boolean) {
         cachedStudentCount = fetchStudentCount(classId, isWali)
         cachedTeacherCount = fetchTeacherCount(classId, isWali)
-        applySubjectPresentation()
+        // Hanya subjudul yang diperbarui, karena teks kosong dan pesan gagal memakai tampilan yang sama dengan daftar
+        binding.tvSubtitleForum.text = ForumSubjects.subtitle(activeSubject, cachedStudentCount, cachedTeacherCount)
     }
 
     private suspend fun ensureActiveClassMetadata(hasNoSession: Boolean, isWali: Boolean) {
