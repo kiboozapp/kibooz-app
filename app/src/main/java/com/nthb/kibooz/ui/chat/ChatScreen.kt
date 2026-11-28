@@ -146,7 +146,13 @@ internal data class ChatActions(
 )
 
 /** Keadaan daftar yang sudah diukur, untuk mengikuti posisi gulir dan tinggi daftar. */
-private data class ListSnapshot(val height: Int, val atBottom: Boolean, val firstIndex: Int, val total: Int)
+private data class ListSnapshot(
+    val height: Int,
+    val atBottom: Boolean,
+    val canScrollForward: Boolean,
+    val firstIndex: Int,
+    val total: Int
+)
 
 /** Baris terakhir yang dikirim ke daftar, untuk memutuskan perlu tidaknya menggulir ke bawah. */
 private class PreviousRows {
@@ -336,26 +342,28 @@ private fun MessageList(rows: List<ChatRow>, mediaLoader: ChatMediaLoader, actio
         if (scrollToEnd) listState.scrollToItem(rows.lastIndex)
     }
     // Dibaca dari tata letak yang sudah diukur. Bila tinggi daftar menyusut (keyboard, lampiran, spanduk) selagi daftar
-    // di bawah, daftar digulir lagi ke bawah seperti stackFromEnd di layar XML
+    // di ujung bawah, daftar digulir lagi ke bawah seperti stackFromEnd di layar XML. Ujung bawah di sini berarti sudah
+    // tergulir habis, karena pesan terakhir yang setengah terlihat tetap harus ikut naik
     LaunchedEffect(listState) {
         var height = -1
-        var bottom = true
+        var atEnd = true
         var reported: Boolean? = null
         snapshotFlow {
             ListSnapshot(
                 height = listState.layoutInfo.viewportSize.height,
                 atBottom = listState.atBottom(),
+                canScrollForward = listState.canScrollForward,
                 firstIndex = listState.firstVisibleItemIndex,
                 total = listState.layoutInfo.totalItemsCount
             )
         }.distinctUntilChanged().collect { snapshot ->
-            if (height != -1 && snapshot.height != height && bottom && !snapshot.atBottom && snapshot.total > 0) {
+            if (height != -1 && snapshot.height != height && atEnd && snapshot.canScrollForward && snapshot.total > 0) {
                 listState.scrollToItem(snapshot.total - 1)
             } else {
-                bottom = snapshot.atBottom
-                if (bottom != reported) {
-                    reported = bottom
-                    actions.onAtBottom(bottom)
+                atEnd = !snapshot.canScrollForward
+                if (snapshot.atBottom != reported) {
+                    reported = snapshot.atBottom
+                    actions.onAtBottom(snapshot.atBottom)
                 }
             }
             height = snapshot.height
