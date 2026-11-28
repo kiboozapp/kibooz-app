@@ -9,6 +9,10 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import java.io.IOException
 
+private const val MOOD = "mood"
+private const val GUIDANCE = "guidance"
+private const val VIDEO = "video"
+
 class GuruHistoryBodyTest {
 
     private val byLabel = "Oleh:"
@@ -17,7 +21,7 @@ class GuruHistoryBodyTest {
     private val serverMessage = "Terjadi kesalahan"
 
     private fun event(
-        type: String = "mood",
+        type: String = MOOD,
         actor: String? = null,
         description: String? = null
     ) = GuruHistoryEvent(
@@ -67,14 +71,14 @@ class GuruHistoryBodyTest {
 
     @Test
     fun `each known type has its own badge`() {
-        assertEquals(R.string.guru_history_badge_mood, historyBadge("mood").label)
-        assertEquals(R.string.guru_history_badge_panduan, historyBadge("guidance").label)
-        assertEquals(R.string.guru_history_badge_video, historyBadge("video").label)
+        assertEquals(R.string.guru_history_badge_mood, historyBadge(MOOD).label)
+        assertEquals(R.string.guru_history_badge_panduan, historyBadge(GUIDANCE).label)
+        assertEquals(R.string.guru_history_badge_video, historyBadge(VIDEO).label)
     }
 
     @Test
     fun `an unknown type falls back to the video badge`() {
-        assertEquals(historyBadge("video"), historyBadge("sesuatu-baru"))
+        assertEquals(historyBadge(VIDEO), historyBadge("sesuatu-baru"))
     }
 
     @Test
@@ -92,6 +96,6 @@ class GuruHistoryBodyTest {
 
     @Test
     fun `the filters send the type values the server expects`() {
-        assertEquals(listOf("all", "mood", "guidance", "video"), HistoryFilter.entries.map { it.apiValue })
+        assertEquals(listOf("all", MOOD, GUIDANCE, VIDEO), HistoryFilter.entries.map { it.apiValue })
     }
 }
