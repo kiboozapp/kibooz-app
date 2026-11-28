@@ -8,6 +8,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import kotlinx.coroutines.withTimeoutOrNull
 
+/** Lama tayang Snackbar Material untuk LENGTH_SHORT. */
+const val SNACKBAR_SHORT_MILLIS = 1500L
+
 /** Lama tayang Snackbar Material untuk LENGTH_LONG. Compose memakai 10 detik, jadi kita ukur sendiri. */
 const val SNACKBAR_LONG_MILLIS = 2750L
 

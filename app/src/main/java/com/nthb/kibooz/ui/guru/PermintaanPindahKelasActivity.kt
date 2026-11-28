@@ -4,22 +4,25 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.isVisible
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.snackbar.Snackbar
 import com.nthb.kibooz.R
 import com.nthb.kibooz.appContainer
 import com.nthb.kibooz.data.remote.ClassMoveRequest
-import com.nthb.kibooz.databinding.ActivityPermintaanPindahKelasBinding
-import com.nthb.kibooz.databinding.ItemPermintaanPindahBinding
+import com.nthb.kibooz.ui.components.SNACKBAR_LONG_MILLIS
+import com.nthb.kibooz.ui.components.SNACKBAR_SHORT_MILLIS
+import com.nthb.kibooz.ui.components.showTimed
+import com.nthb.kibooz.ui.theme.KiboozTheme
 import com.nthb.kibooz.util.ClassNames
-import com.nthb.kibooz.util.InsetsUtil
-import com.nthb.kibooz.util.TimeFormat
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
@@ -28,7 +31,6 @@ import kotlinx.coroutines.launch
  */
 class PermintaanPindahKelasActivity : AppCompatActivity() {
 
-    private val binding by lazy { ActivityPermintaanPindahKelasBinding.inflate(layoutInflater) }
     private var className: String = "Kelas"
 
     private val viewModel: PermintaanPindahKelasViewModel by viewModels {
@@ -38,52 +40,42 @@ class PermintaanPindahKelasActivity : AppCompatActivity() {
         )
     }
 
+    private val snackbarHostState = SnackbarHostState()
+    private var snackbarJob: Job? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(binding.root)
-
-        InsetsUtil.applySystemBarInsets(
-            root = binding.root,
-            headerView = binding.clTopBar
-        )
 
         className = intent.getStringExtra(EXTRA_CLASS_NAME) ?: "Kelas"
-        binding.tvSubtitle.text = getString(R.string.guru_pindah_subjudul, ClassNames.stemOrFallback(className, "ini"))
+        val subtitle = getString(R.string.guru_pindah_subjudul, ClassNames.stemOrFallback(className, "ini"))
+        val actions = PermintaanPindahActions(
+            onBack = ::finish,
+            onRetry = viewModel::load,
+            onAccept = ::confirmAccept,
+            onReject = ::confirmReject
+        )
 
-        binding.ivBack.setOnClickListener { finish() }
-        binding.btnCobaLagi.setOnClickListener { viewModel.load() }
-        binding.connectionStatus.onRetry = { viewModel.load() }
+        setContent {
+            KiboozTheme {
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                PermintaanPindahKelasScreen(subtitle, state, snackbarHostState, actions)
+            }
+        }
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.state.collect(::render)
+                viewModel.state.collect(::handleState)
             }
         }
     }
 
-    private fun render(state: PermintaanPindahState) {
-        binding.pbLoading.isVisible = state.loading && state.requests.isEmpty()
-
-        val hasError = state.loadError != null && state.requests.isEmpty()
-        if (hasError && state.outage != null) {
-            binding.connectionStatus.show(state.outage)
-        } else {
-            binding.connectionStatus.hide()
-        }
-        binding.llError.isVisible = hasError && state.outage == null
-        state.loadError?.let { binding.tvError.setText(it) }
-
-        binding.llKosong.isVisible = !state.loading && !hasError && state.requests.isEmpty()
-        binding.llRequests.isVisible = state.requests.isNotEmpty()
-
-        renderCards(state.requests, state.busyRequestId)
-
+    private fun handleState(state: PermintaanPindahState) {
         state.noticeText?.let { msg ->
-            Snackbar.make(binding.root, msg, Snackbar.LENGTH_SHORT).show()
+            showSnackbar(msg, SNACKBAR_SHORT_MILLIS)
             viewModel.noticeShown()
         }
         state.errorNoticeRes?.let { res ->
-            Snackbar.make(binding.root, res, Snackbar.LENGTH_LONG).show()
+            showSnackbar(getString(res), SNACKBAR_LONG_MILLIS)
             viewModel.noticeShown()
         }
 
@@ -92,21 +84,11 @@ class PermintaanPindahKelasActivity : AppCompatActivity() {
         }
     }
 
-    private fun renderCards(requests: List<ClassMoveRequest>, busyId: String?) {
-        binding.llRequests.removeAllViews()
-        val busy = busyId != null
-        requests.forEach { req ->
-            val card = ItemPermintaanPindahBinding.inflate(layoutInflater, binding.llRequests, false)
-            card.tvNamaSiswa.text = req.studentName
-            val timeStr = TimeFormat.localDateTime(req.requestedAt) ?: req.requestedAt
-            card.tvWaktu.text = getString(R.string.guru_pindah_diajukan, timeStr)
-
-            card.btnTerima.isEnabled = !busy
-            card.btnTolak.isEnabled = !busy
-
-            card.btnTerima.setOnClickListener { confirmAccept(req) }
-            card.btnTolak.setOnClickListener { confirmReject(req) }
-            binding.llRequests.addView(card.root)
+    /** Pesan baru menggantikan yang sedang tampil, dan hilang sendiri seperti Snackbar Material. */
+    private fun showSnackbar(message: String, millis: Long) {
+        snackbarJob?.cancel()
+        snackbarJob = lifecycleScope.launch {
+            snackbarHostState.showTimed(this@PermintaanPindahKelasActivity, message, millis)
         }
     }
 

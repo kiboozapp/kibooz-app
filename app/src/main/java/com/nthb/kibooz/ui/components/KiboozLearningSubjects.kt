@@ -57,10 +57,10 @@ internal val CurvedHeaderSubtitle = Color(0xFFE0DBF5)
 
 /**
  * Kepala ungu bergradasi dengan sudut bawah 36dp, sama dengan `bg_header_curved_purple`. Isinya disusun ke bawah, dan
- * [bottomPadding] menyesuaikan tinggi tiap layar.
+ * [bottomPadding] dan [topPadding] menyesuaikan tinggi tiap layar.
  */
 @Composable
-fun KiboozCurvedHeader(bottomPadding: Dp, content: @Composable ColumnScope.() -> Unit) {
+fun KiboozCurvedHeader(bottomPadding: Dp, topPadding: Dp = 20.dp, content: @Composable ColumnScope.() -> Unit) {
     val gradient = Brush.verticalGradient(
         listOf(colorResource(R.color.kibooz_topbar_start), colorResource(R.color.kibooz_topbar_end))
     )
@@ -69,7 +69,7 @@ fun KiboozCurvedHeader(bottomPadding: Dp, content: @Composable ColumnScope.() ->
             .fillMaxWidth()
             .background(gradient, HeaderShape)
             .statusBarsPadding()
-            .padding(start = 20.dp, top = 20.dp, end = 20.dp, bottom = bottomPadding),
+            .padding(start = 20.dp, top = topPadding, end = 20.dp, bottom = bottomPadding),
         content = content
     )
 }
