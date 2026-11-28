@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
 
 class ForumDiskusiActivity : AppCompatActivity() {
 
-    private lateinit var binding: ActivityForumDiskusiBinding
+    private val binding by lazy { ActivityForumDiskusiBinding.inflate(layoutInflater) }
     private var activeClassId: String? = null
     private var activeClassName: String? = null
     private var activeSubject: ForumSubject = ForumSubject.SENI
@@ -44,7 +44,6 @@ class ForumDiskusiActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityForumDiskusiBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
         InsetsUtil.applySystemBarInsets(
@@ -143,9 +142,8 @@ class ForumDiskusiActivity : AppCompatActivity() {
             binding.tvForumTitle.text = formatForumHeaderTitle(activeClassName)
 
             val classId = activeClassId ?: return@launch
-            cachedStudentCount = fetchStudentCount(classId, isWali)
-            cachedTeacherCount = fetchTeacherCount(classId, isWali)
-            applySubjectPresentation()
+            // Angka di subjudul tidak boleh menahan daftar diskusi, jadi dimuat terpisah
+            launch { loadForumCounts(classId, isWali) }
             loadFilteredThreads()
         }
     }
@@ -174,6 +172,12 @@ class ForumDiskusiActivity : AppCompatActivity() {
         binding.llChatMessages.addView(binding.tvEmptyForum)
         binding.tvEmptyForum.text = message
         binding.tvEmptyForum.visibility = View.VISIBLE
+    }
+
+    private suspend fun loadForumCounts(classId: String, isWali: Boolean) {
+        cachedStudentCount = fetchStudentCount(classId, isWali)
+        cachedTeacherCount = fetchTeacherCount(classId, isWali)
+        applySubjectPresentation()
     }
 
     private suspend fun ensureActiveClassMetadata(hasNoSession: Boolean, isWali: Boolean) {
@@ -228,7 +232,7 @@ class ForumDiskusiActivity : AppCompatActivity() {
 
     private suspend fun fetchTeacherCount(classId: String, isWali: Boolean): Int {
         if (isWali) {
-            val contactsRes = appContainer.chatRepository.allContacts()
+            val contactsRes = appContainer.chatRepository.recentContacts()
             return if (contactsRes is ApiResult.Success) {
                 maxOf(1, ClassTeachers.fromChatContacts(contactsRes.data, classId).size)
             } else {

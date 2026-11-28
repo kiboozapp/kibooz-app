@@ -27,13 +27,14 @@ import com.nthb.kibooz.appContainer
 import com.nthb.kibooz.data.remote.ClassStudent
 import com.nthb.kibooz.databinding.ActivityPesertaKelasBinding
 import com.nthb.kibooz.ml.Emotion
-import com.nthb.kibooz.util.ClassTeachers
 import com.nthb.kibooz.util.InsetsUtil
 import kotlinx.coroutines.launch
 
 class PesertaKelasActivity : AppCompatActivity() {
 
-    private lateinit var binding: ActivityPesertaKelasBinding
+    private val teacherTexts by lazy { ClassTeacherTexts.of(this) }
+
+    private val binding by lazy { ActivityPesertaKelasBinding.inflate(layoutInflater) }
     private var loadedTeacherAvatarUrl: String? = null
     private var hasLoadedTeacherAvatar: Boolean = false
 
@@ -49,7 +50,6 @@ class PesertaKelasActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityPesertaKelasBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
         // Insets status bar
@@ -65,7 +65,7 @@ class PesertaKelasActivity : AppCompatActivity() {
             ?: intent.getStringExtra("NAMA_KELAS")?.takeIf { it.isNotBlank() }
             ?: "Daftar Peserta"
         val classId = intent.getStringExtra("CLASS_ID")
-        val initialTeacherName = intent.getStringExtra("TEACHER_NAME")?.takeIf { it.isNotBlank() }
+        val initialTeacherNames = intent.getStringArrayExtra("TEACHER_NAMES")?.filter { it.isNotBlank() }.orEmpty()
         val initialTeacherAvatarUrl = intent.getStringExtra("TEACHER_AVATAR_URL")?.takeIf { it.isNotBlank() }
 
         val sessionUser = appContainer.authRepository.session.value?.user
@@ -76,14 +76,14 @@ class PesertaKelasActivity : AppCompatActivity() {
             namaKelas = namaKelas,
             sessionUser = sessionUser,
             isTeacher = isTeacher,
-            initialTeacherName = initialTeacherName,
+            initialTeacherNames = initialTeacherNames,
             initialTeacherAvatarUrl = initialTeacherAvatarUrl
         )
         setupMoveRequestsSection(classId, namaKelas, isTeacher)
         setupListeners(headerTitle)
         observeViewModel()
 
-        viewModel.loadPeserta(classId, namaKelas, initialTeacherName, initialTeacherAvatarUrl)
+        viewModel.loadPeserta(classId, namaKelas, initialTeacherNames, initialTeacherAvatarUrl)
     }
 
     private fun prefillInitialUi(
@@ -91,7 +91,7 @@ class PesertaKelasActivity : AppCompatActivity() {
         namaKelas: String,
         sessionUser: com.nthb.kibooz.data.session.SessionUser?,
         isTeacher: Boolean,
-        initialTeacherName: String?,
+        initialTeacherNames: List<String>,
         initialTeacherAvatarUrl: String?
     ) {
         binding.tvKelasTitle.text = headerTitle
@@ -101,10 +101,11 @@ class PesertaKelasActivity : AppCompatActivity() {
         hasLoadedTeacherAvatar = true
         appContainer.avatarLoader.load(binding.ivTeacherAvatar, prefilledAvatar, R.drawable.img_avatar_guru)
 
-        binding.tvTeacherName.text = initialTeacherName
-            ?: sessionUser?.fullName?.takeIf { isTeacher && it.isNotBlank() }
-            ?: ClassTeachers.DEFAULT_TEACHER_LABEL
-        binding.tvTeacherRole.text = ClassTeachers.formatSubtitle(emptyList(), namaKelas)
+        val prefilledNames = initialTeacherNames.ifEmpty {
+            listOfNotNull(sessionUser?.fullName?.takeIf { isTeacher && it.isNotBlank() })
+        }
+        binding.tvTeacherName.text = teacherTexts.headline(prefilledNames)
+        binding.tvTeacherRole.text = teacherTexts.subtitle(prefilledNames.size, namaKelas)
     }
 
     private fun setupMoveRequestsSection(classId: String?, namaKelas: String, isTeacher: Boolean) {
@@ -150,8 +151,8 @@ class PesertaKelasActivity : AppCompatActivity() {
                     if (state.className.isNotBlank()) {
                         binding.tvKelasTitle.text = state.className
                     }
-                    binding.tvTeacherName.text = state.teacherName
-                    binding.tvTeacherRole.text = state.teacherRole
+                    binding.tvTeacherName.text = teacherTexts.headline(state.teacherNames)
+                    binding.tvTeacherRole.text = teacherTexts.subtitle(state.teacherNames.size, state.className)
                     if (!hasLoadedTeacherAvatar || loadedTeacherAvatarUrl != state.teacherAvatarUrl) {
                         hasLoadedTeacherAvatar = true
                         loadedTeacherAvatarUrl = state.teacherAvatarUrl

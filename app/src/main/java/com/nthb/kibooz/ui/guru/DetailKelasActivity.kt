@@ -43,7 +43,9 @@ import java.util.Locale
 
 class DetailKelasActivity : AppCompatActivity() {
 
-    private lateinit var binding: ActivityDetailKelasBinding
+    private val teacherTexts by lazy { ClassTeacherTexts.of(this) }
+
+    private val binding by lazy { ActivityDetailKelasBinding.inflate(layoutInflater) }
     private var activeClassId: String? = null
     private var resolvedRombelName: String? = null
     private var isTeacherRole: Boolean = true
@@ -60,7 +62,6 @@ class DetailKelasActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityDetailKelasBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
         InsetsUtil.applySystemBarInsets(
@@ -195,7 +196,7 @@ class DetailKelasActivity : AppCompatActivity() {
         binding.tabAnggota.text = "Peserta Kelas ($studentCount)"
         binding.tvTitleDaftarPeserta.text = "Daftar Peserta Kelas"
         val countText = "$studentCount Siswa Terdaftar"
-        binding.tvSubDaftarPeserta.text = ClassTeachers.formatBannerCount(resolvedTeachers.size, countText)
+        binding.tvSubDaftarPeserta.text = teacherTexts.bannerCount(resolvedTeachers.size, countText)
     }
 
     private fun loadClassTeachers(classId: String) {
@@ -209,7 +210,7 @@ class DetailKelasActivity : AppCompatActivity() {
                     else -> null
                 }
             } else {
-                when (val res = appContainer.chatRepository.allContacts()) {
+                when (val res = appContainer.chatRepository.recentContacts()) {
                     is ApiResult.Success -> ClassTeachers.fromChatContacts(res.data, classId)
                     else -> null
                 }
@@ -220,7 +221,7 @@ class DetailKelasActivity : AppCompatActivity() {
                 else -> return@launch
             }
             resolvedTeachers = finalTeachers
-            binding.tvPengajar.text = ClassTeachers.formatPengajarLine(finalTeachers)
+            binding.tvPengajar.text = teacherTexts.pengajarLine(finalTeachers.map { it.fullName })
             updatePesertaBanner(lastStudentCount)
         }
     }
@@ -297,7 +298,7 @@ class DetailKelasActivity : AppCompatActivity() {
         binding.tabModul.text = "Modul (4)"
         val sessionUser = appContainer.authRepository.session.value?.user
         resolvedTeachers = ClassTeachers.mergeWithSessionFallback(resolvedTeachers, sessionUser)
-        binding.tvPengajar.text = ClassTeachers.formatPengajarLine(resolvedTeachers)
+        binding.tvPengajar.text = teacherTexts.pengajarLine(resolvedTeachers.map { it.fullName })
         updatePesertaBanner(initialCount)
         applySubjectPreset(kodeKelas, namaKelas)
     }
@@ -470,7 +471,9 @@ class DetailKelasActivity : AppCompatActivity() {
         val intent = Intent(this, PesertaKelasActivity::class.java).apply {
             putExtra("NAMA_KELAS", namaKelas)
             resolvedRombelName?.takeIf { it.isNotBlank() }?.let { putExtra(EXTRA_ROMBEL_NAME, it) }
-            ClassTeachers.formatHeadlineOrNull(resolvedTeachers)?.let { putExtra("TEACHER_NAME", it) }
+            if (resolvedTeachers.isNotEmpty()) {
+                putExtra("TEACHER_NAMES", resolvedTeachers.map { it.fullName }.toTypedArray())
+            }
             resolvedTeachers.firstOrNull()?.avatarUrl?.let { putExtra("TEACHER_AVATAR_URL", it) }
             putExtra("CLASS_ID", activeClassId)
             if (kodeKelas != null) putExtra("KODE_KELAS", kodeKelas)
