@@ -211,7 +211,7 @@ class DevBypassInterceptor(
     private fun mockMoodBatchJson(body: Map<String, Any?>): String {
         val entries = (body["entries"] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>()
         val logs = entries.mapIndexed { index, entry ->
-            """{"logId": "mock-log-${index + 1}", "studentId": "${entry["studentId"]}", "recordedAt": "2026-11-28T08:00:00Z"}"""
+            """{"logId": "mock-log-${index + 1}", "studentId": ${jsonString(entry["studentId"].toString())}, "recordedAt": "2026-11-28T08:00:00Z"}"""
         }.joinToString(",")
         return """{"success": true, "message": "Mood tersimpan", "data": {"logs": [$logs]}}"""
     }
