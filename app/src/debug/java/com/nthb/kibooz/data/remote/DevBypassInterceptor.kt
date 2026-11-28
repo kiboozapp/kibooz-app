@@ -83,12 +83,12 @@ class DevBypassInterceptor(
     )
 
     private var mockGuruName = "Tika Sartika, S.Pd"
-    private var mockGuruPhone = "081234567890"
+    private var mockGuruPhone = MOCK_PHONE
     private var mockGuruAddress = "Jl. Melati No. 14, Lowokwaru, Kota Malang"
 
     private var mockWaliName = "Budi Santoso"
-    private var mockWaliPhone = "081234567890"
-    private var mockWaliWhatsapp = "081234567890"
+    private var mockWaliPhone = MOCK_PHONE
+    private var mockWaliWhatsapp = MOCK_PHONE
     private var mockWaliAddress = "Jl. Pendidikan No. 12, Malang"
 
     override fun intercept(chain: Interceptor.Chain): Response {
@@ -884,6 +884,7 @@ class DevBypassInterceptor(
         moshi.adapter(String::class.java).toJson(value)
 
     private companion object {
+        const val MOCK_PHONE = "081234567890"
         const val METHOD_GET = "GET"
         const val METHOD_POST = "POST"
         const val METHOD_PUT = "PUT"
