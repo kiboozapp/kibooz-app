@@ -39,3 +39,5 @@ ignore:
   - .github/ISSUE_TEMPLATE
   # the license files are named after the model and its license, such as emotion-nxp-deepface-MIT.txt
   - app/src/main/assets/licenses
+  # Gradle names the source set of the debug unit tests testDebug, so the folder name is not ours to change
+  - app/src/testDebug
