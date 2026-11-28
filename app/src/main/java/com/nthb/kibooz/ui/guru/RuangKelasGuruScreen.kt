@@ -76,7 +76,7 @@ private val TEXT_BUTTON_PADDING = 12.dp
 /** Jarak samping tiga tombol aksi kelas di layar XML. */
 private val ACTION_BUTTON_PADDING = 4.dp
 
-/** Sudut bilah bawah layar ini, sama dengan bg_card_white di layar XML. */
+/** Sudut bilah bawah layar ini, sama dengan kartu putih bersudut 24dp di layar XML. */
 private val BAR_CORNER = 24.dp
 private const val FALLBACK_CLASS_NAME = "ini"
 

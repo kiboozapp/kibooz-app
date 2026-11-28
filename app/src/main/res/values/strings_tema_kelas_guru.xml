@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tema_guru_subjudul">%1$s • %2$d Siswa Terdaftar • 6 Tema Pembelajaran</string>
+    <string name="tema_guru_kode_label">Kode Kelas</string>
+    <string name="tema_guru_kode_disalin">Kode Kelas %1$s berhasil disalin!</string>
+</resources>
