@@ -60,6 +60,7 @@ import com.nthb.kibooz.ui.common.MoodChartMath
 import com.nthb.kibooz.ui.common.displayName
 import com.nthb.kibooz.ui.common.emoji
 import com.nthb.kibooz.ui.components.AvatarImage
+import com.nthb.kibooz.ui.components.ClassSwitcherCard
 import com.nthb.kibooz.ui.components.ConnectionStatusCard
 import com.nthb.kibooz.ui.components.GuruTab
 import com.nthb.kibooz.ui.components.KiboozGuruScaffold
@@ -311,7 +312,7 @@ private fun Stat(label: String, value: String, pulse: () -> Float, modifier: Mod
     }
 }
 
-/** Kelas yang sedang dipilih. Hanya bisa diketuk, dan menampilkan pil "Ganti kelas", bila Guru punya lebih dari satu kelas. */
+/** Kelas yang sedang dipilih. Kartunya dipakai bersama layar Guru lain, lihat [ClassSwitcherCard]. */
 @Composable
 private fun ClassSwitcher(state: GuruDashboardState, onClick: () -> Unit) {
     val activeClass = resolveSelectedClass(state.classes, state.selectedClassId ?: state.dashboard?.classOverview?.classId)
@@ -321,44 +322,7 @@ private fun ClassSwitcher(state: GuruDashboardState, onClick: () -> Unit) {
         !fallbackName.isNullOrBlank() -> fallbackName
         else -> return
     }
-    val canSwitch = state.classes.size > 1
-    Row(
-        modifier = Modifier
-            .padding(start = 20.dp, top = 14.dp, end = 20.dp)
-            .fillMaxWidth()
-            .outlinedCard(16.dp, 2.dp, Color.White, Color(0xFFE8E4F8))
-            .clip(RoundedCornerShape(16.dp))
-            .then(if (canSwitch) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Image(
-            painter = painterResource(R.drawable.ic_class),
-            contentDescription = null,
-            modifier = Modifier.size(20.dp),
-            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(colorResource(R.color.kibooz_primary_purple))
-        )
-        Text(
-            text = label,
-            modifier = Modifier.weight(1f).padding(start = 10.dp, end = 8.dp),
-            color = colorResource(R.color.kibooz_text_primary),
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        if (canSwitch) {
-            Text(
-                text = stringResource(R.string.guru_ganti_kelas_pill),
-                modifier = Modifier
-                    .background(colorResource(R.color.kibooz_lavender), RoundedCornerShape(14.dp))
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
-                color = colorResource(R.color.kibooz_primary_purple),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
-    }
+    ClassSwitcherCard(label = label, canSwitch = state.classes.size > 1, onClick = onClick)
 }
 
 @Composable

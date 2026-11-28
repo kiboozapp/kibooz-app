@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stat_judul">Statistik Mood</string>
+    <string name="stat_kartu_hari_ini">Mood Kelas Hari Ini</string>
+    <string name="stat_kartu_mingguan">Statistik Mood Mingguan</string>
+    <string name="stat_kartu_bulanan">Statistik Mood Bulanan</string>
+    <string name="stat_hasil_scan">Hasil Scan Mood hari ini</string>
+    <string name="stat_scan_ulang">Scan Ulang</string>
+    <string name="stat_cari_siswa">Cari Nama siswa</string>
+    <string name="stat_kolom_no">No</string>
+    <string name="stat_kolom_foto">Foto</string>
+    <string name="stat_kolom_nama">Nama Lengkap</string>
+    <string name="stat_kolom_mood">Mood Hari Ini</string>
+</resources>
