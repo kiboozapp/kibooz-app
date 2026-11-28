@@ -2,49 +2,69 @@ package com.nthb.kibooz.ui.wali
 
 import android.content.Intent
 import android.os.Bundle
-import android.view.View
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.Toast
+import androidx.activity.compose.setContent
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.widget.doAfterTextChanged
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import com.nthb.kibooz.R
 import com.nthb.kibooz.appContainer
 import com.nthb.kibooz.data.remote.ApiResult
-import com.nthb.kibooz.databinding.ActivityRuangKelasWaliBinding
+import com.nthb.kibooz.data.remote.MoveRequest
 import com.nthb.kibooz.ui.camera.CameraScanSampahActivity
+import com.nthb.kibooz.ui.components.WaliTab
 import com.nthb.kibooz.ui.guru.DetailKelasActivity
 import com.nthb.kibooz.ui.profile.ProfilWaliActivity
+import com.nthb.kibooz.ui.theme.KiboozTheme
 import com.nthb.kibooz.util.ClassCode
 import com.nthb.kibooz.util.ClassNames
-import com.nthb.kibooz.util.InsetsUtil
 import kotlinx.coroutines.launch
+
+/** Pengajuan pindah kelas yang menunggu untuk anak [studentId], yang bisa dibatalkan selama [cancelling] belum jalan. */
+private data class PendingMove(val studentId: String, val request: MoveRequest, val cancelling: Boolean = false)
 
 class RuangKelasWaliActivity : AppCompatActivity() {
 
-    private val binding by lazy { ActivityRuangKelasWaliBinding.inflate(layoutInflater) }
     private var studentId: String? = null
     private var childClassName: String? = null
     private var childClassId: String? = null
     private var childJoinCode: String? = null
 
+    private var subtitle by mutableStateOf<String?>(null)
+    private var pendingMove by mutableStateOf<PendingMove?>(null)
+
+    private val actions by lazy {
+        RuangKelasWaliActions(
+            onBack = ::finish,
+            onJoin = ::showGabungKelasDialog,
+            onCancelMove = { pendingMove?.let { confirmCancelMove(it.studentId, it.request) } },
+            onSubject = { openDetailKelas(it.code, it.apiName) },
+            onTab = ::openTab,
+            onScan = { startActivity(Intent(this, CameraScanSampahActivity::class.java)) }
+        )
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(binding.root)
 
         studentId = intent.getStringExtra(EXTRA_STUDENT_ID)
 
-        InsetsUtil.applySystemBarInsets(
-            root = binding.root,
-            headerView = binding.clTopBar,
-            bottomBar = binding.clBottomNavigation,
-            fab = binding.fabScannerSampah
-        )
+        setContent {
+            KiboozTheme {
+                RuangKelasWaliScreen(
+                    subtitle = subtitle,
+                    pending = pendingMove?.let { PendingMoveBanner(it.request.className, !it.cancelling) },
+                    actions = actions
+                )
+            }
+        }
 
         loadChildClassInfo()
-        setupListeners()
     }
 
     private fun loadChildClassInfo() {
@@ -57,7 +77,7 @@ class RuangKelasWaliActivity : AppCompatActivity() {
                     childClassId = st.classId
                     childJoinCode = st.joinCode?.takeIf { it.isNotBlank() }
                     val shortClass = ClassNames.stemOrFallback(st.className, st.className)
-                    binding.tvSubtitleRuangKelas.text = "Kelas Aktif: $shortClass • 6 Tema Pembelajaran"
+                    subtitle = getString(R.string.ruang_wali_subjudul_kelas, shortClass)
                     loadPendingMoveRequest(st.id)
                 }
                 else -> {}
@@ -70,21 +90,14 @@ class RuangKelasWaliActivity : AppCompatActivity() {
             when (val res = appContainer.moveRequestRepository.childMoveRequests(targetStudentId)) {
                 is ApiResult.Success -> {
                     val pending = res.data.firstOrNull { it.status == "pending" }
-                    if (pending != null) {
-                        binding.cardStatusPindah.visibility = android.view.View.VISIBLE
-                        binding.tvStatusPindah.text = getString(R.string.pindah_kelas_pending_info, pending.className)
-                        binding.btnBatalPindah.isEnabled = true
-                        binding.btnBatalPindah.setOnClickListener { confirmCancelMove(targetStudentId, pending) }
-                    } else {
-                        binding.cardStatusPindah.visibility = android.view.View.GONE
-                    }
+                    pendingMove = pending?.let { PendingMove(targetStudentId, it) }
                 }
                 else -> Unit
             }
         }
     }
 
-    private fun confirmCancelMove(targetStudentId: String, req: com.nthb.kibooz.data.remote.MoveRequest) {
+    private fun confirmCancelMove(targetStudentId: String, req: MoveRequest) {
         com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle("Batalkan Pengajuan Pindah?")
             .setMessage("Pengajuan pindah ke ${req.className} akan dibatalkan.")
@@ -96,17 +109,17 @@ class RuangKelasWaliActivity : AppCompatActivity() {
     }
 
     private fun cancelPendingMove(targetStudentId: String, requestId: String) {
-        binding.btnBatalPindah.isEnabled = false
+        pendingMove = pendingMove?.copy(cancelling = true)
         lifecycleScope.launch {
             when (val res = appContainer.moveRequestRepository.cancelChildMoveRequest(targetStudentId, requestId)) {
                 is ApiResult.Success -> {
-                    binding.cardStatusPindah.visibility = android.view.View.GONE
+                    pendingMove = null
                     Toast.makeText(this@RuangKelasWaliActivity, R.string.pindah_kelas_dibatalkan, Toast.LENGTH_SHORT).show()
                 }
                 is ApiResult.Failure -> {
-                    binding.btnBatalPindah.isEnabled = true
+                    pendingMove = pendingMove?.copy(cancelling = false)
                     if (res.errorCode == "MOVE_REQUEST_NOT_FOUND") {
-                        binding.cardStatusPindah.visibility = android.view.View.GONE
+                        pendingMove = null
                         loadChildClassInfo()
                     }
                     val msg = if (res.errorCode == "MOVE_REQUEST_NOT_FOUND") {
@@ -117,67 +130,22 @@ class RuangKelasWaliActivity : AppCompatActivity() {
                     Toast.makeText(this@RuangKelasWaliActivity, msg, Toast.LENGTH_LONG).show()
                 }
                 is ApiResult.NetworkError -> {
-                    binding.btnBatalPindah.isEnabled = true
+                    pendingMove = pendingMove?.copy(cancelling = false)
                     Toast.makeText(this@RuangKelasWaliActivity, R.string.error_network, Toast.LENGTH_SHORT).show()
                 }
             }
         }
     }
 
-    private fun setupListeners() {
-        binding.ivBack.setOnClickListener {
-            finish()
+    /** Semua tab menutup layar ini, dan tab Beranda hanya kembali ke dasbor. */
+    private fun openTab(tab: WaliTab) {
+        when (tab) {
+            WaliTab.HOME -> Unit
+            WaliTab.WASTE -> startActivity(Intent(this, StatistikSampahActivity::class.java))
+            WaliTab.RANKING -> startActivity(Intent(this, LeaderboardActivity::class.java))
+            WaliTab.PROFILE -> startActivity(Intent(this, ProfilWaliActivity::class.java))
         }
-
-        // Tombol Gabung Kelas (Screenshot 154028)
-        binding.btnGabungKelas.setOnClickListener {
-            showGabungKelasDialog()
-        }
-
-        // Fitur Pencarian Nama Kelas & Modul Pembelajaran
-        binding.etSearchKelas.doAfterTextChanged { text ->
-            filterSubjectCards(text?.toString().orEmpty().trim().lowercase())
-        }
-
-        // 6 Subject Cards (Screenshot 154028)
-        binding.cardMapelSeni.setOnClickListener {
-            openDetailKelas("SENI-A1", "Seni & Kreativitas")
-        }
-        binding.cardMapelBahasa.setOnClickListener {
-            openDetailKelas("BHS-A1", "Bahasa & Komunikasi")
-        }
-        binding.cardMapelLogika.setOnClickListener {
-            openDetailKelas("LOG-A1", "Berpikir & Logika")
-        }
-        binding.cardMapelMotorik.setOnClickListener {
-            openDetailKelas("MOT-A1", "Belajar Fisik Motorik")
-        }
-        binding.cardMapelAgama.setOnClickListener {
-            openDetailKelas("AGM-A1", "Nilai Agama & Moral")
-        }
-        binding.cardMapelSosial.setOnClickListener {
-            openDetailKelas("SOS-A1", "Sosial & Emotional")
-        }
-
-        // Bottom Navigation Wali
-        binding.tabHome.setOnClickListener {
-            finish()
-        }
-        binding.tabSampah.setOnClickListener {
-            startActivity(Intent(this, StatistikSampahActivity::class.java))
-            finish()
-        }
-        binding.tabLeaderboard.setOnClickListener {
-            startActivity(Intent(this, LeaderboardActivity::class.java))
-            finish()
-        }
-        binding.tabProfil.setOnClickListener {
-            startActivity(Intent(this, ProfilWaliActivity::class.java))
-            finish()
-        }
-        binding.fabScannerSampah.setOnClickListener {
-            startActivity(Intent(this, CameraScanSampahActivity::class.java))
-        }
+        finish()
     }
 
     private fun showGabungKelasDialog() {
@@ -278,22 +246,6 @@ class RuangKelasWaliActivity : AppCompatActivity() {
             studentId?.let { putExtra(EXTRA_STUDENT_ID, it) }
         }
         startActivity(intent)
-    }
-
-    private fun filterSubjectCards(query: String) {
-        val cards = listOf(
-            binding.cardMapelSeni to "seni kreativitas menggambar warna melipat",
-            binding.cardMapelBahasa to "bahasa komunikasi huruf eja membaca kata",
-            binding.cardMapelLogika to "berpikir logika hitung angka matematika geometri pola",
-            binding.cardMapelMotorik to "belajar fisik motorik senam lompat origami jalan",
-            binding.cardMapelAgama to "nilai agama moral doa bersyukur ibadah adab",
-            binding.cardMapelSosial to "sosial emotional emosi senang sedih maaf terima kasih"
-        )
-
-        cards.forEach { (card, keywords) ->
-            val matches = query.isEmpty() || keywords.contains(query) || query.split(" ").all { keywords.contains(it) }
-            card.visibility = if (matches) View.VISIBLE else View.GONE
-        }
     }
 
     companion object {
