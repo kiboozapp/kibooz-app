@@ -42,7 +42,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nthb.kibooz.R
@@ -58,7 +57,11 @@ import com.nthb.kibooz.util.TimeFormat
 private val ErrorShape = RoundedCornerShape(16.dp)
 private val PillShape = RoundedCornerShape(24.dp)
 private val ActionShape = RoundedCornerShape(23.dp)
-private val ActionHeight = 46.dp
+
+// Tombol 46dp di layar XML punya inset 4dp atas dan bawah, jadi pilnya 38dp dalam area sentuh 46dp
+private val ActionSlot = 46.dp
+private val ActionPill = 38.dp
+
 private val EmptyIconColor = Color(0xFFC5BCEB)
 
 /** Yang tampil di badan layar. Hanya satu keadaan yang menyala, kecuali daftar yang ikut tampil bersama galat. */
@@ -240,8 +243,7 @@ private fun RequestCard(request: ClassMoveRequest, enabled: Boolean, actions: Pe
             color = colorResource(R.color.kibooz_text_secondary),
             fontSize = 13.sp
         )
-        // Tombol 46dp tanpa tambahan area sentuh, sama dengan MaterialButton di layar XML
-        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides ActionSlot) {
             Row(Modifier.padding(top = 12.dp)) {
                 RejectButton(enabled, Modifier.weight(1f).padding(end = 6.dp)) { actions.onReject(request) }
                 AcceptButton(enabled, Modifier.weight(1f).padding(start = 6.dp)) { actions.onAccept(request) }
@@ -256,7 +258,7 @@ private fun RejectButton(enabled: Boolean, modifier: Modifier, onClick: () -> Un
     val red = colorResource(R.color.kibooz_red_danger)
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.height(ActionHeight),
+        modifier = modifier.height(ActionPill),
         enabled = enabled,
         shape = ActionShape,
         border = BorderStroke(1.dp, red),
@@ -271,7 +273,7 @@ private fun AcceptButton(enabled: Boolean, modifier: Modifier, onClick: () -> Un
     val purple = colorResource(R.color.kibooz_primary_purple)
     Button(
         onClick = onClick,
-        modifier = modifier.height(ActionHeight),
+        modifier = modifier.height(ActionPill),
         enabled = enabled,
         shape = ActionShape,
         colors = ButtonDefaults.buttonColors(
