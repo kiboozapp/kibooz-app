@@ -124,7 +124,7 @@ internal fun ChatListScreen(
                 }
             }
             Tabs(state.tab, actions.onTab)
-            TopProgress(visible = (section.loading && section.hasData) || state.opening != null)
+            if ((section.loading && section.hasData) || state.opening != null) TopProgress()
             // Kartu baru tampil bersama hitung mundurnya, supaya tidak ada bingkai dengan teks tanpa detik
             section.outage?.takeIf { outageSecondsLeft != null }?.let { outage ->
                 ConnectionStatusCard(
@@ -184,18 +184,14 @@ private fun Tab(@StringRes label: Int, selected: Boolean, modifier: Modifier, on
     }
 }
 
-/** Muat ulang di belakang layar selagi daftar lama tetap tampil. Ruangnya tetap ada saat tidak terlihat. */
+/** Muat ulang di belakang layar selagi daftar lama tetap tampil. Seperti di layar XML, ia tidak memakai ruang saat hilang. */
 @Composable
-private fun TopProgress(visible: Boolean) {
-    Box(Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 4.dp)) {
-        if (visible) {
-            LinearProgressIndicator(
-                modifier = Modifier.fillMaxWidth(),
-                color = colorResource(R.color.kibooz_primary_purple),
-                trackColor = colorResource(R.color.kibooz_lavender)
-            )
-        }
-    }
+private fun TopProgress() {
+    LinearProgressIndicator(
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        color = colorResource(R.color.kibooz_primary_purple),
+        trackColor = colorResource(R.color.kibooz_lavender)
+    )
 }
 
 @Composable
