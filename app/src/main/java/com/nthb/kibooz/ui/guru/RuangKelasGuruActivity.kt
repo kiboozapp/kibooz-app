@@ -5,7 +5,9 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.view.accessibility.AccessibilityManager
 import android.view.inputmethod.EditorInfo
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -257,7 +259,7 @@ class RuangKelasGuruActivity : AppCompatActivity() {
         snackbarJob?.cancel()
         snackbarJob = lifecycleScope.launch {
             val result = if (actionLabel == null) {
-                withTimeoutOrNull(millis) {
+                withTimeoutOrNull(recommendedMillis(millis)) {
                     snackbarHostState.showSnackbar(message = message, duration = SnackbarDuration.Indefinite)
                 }
             } else {
@@ -265,6 +267,13 @@ class RuangKelasGuruActivity : AppCompatActivity() {
             }
             if (result == SnackbarResult.ActionPerformed) onAction()
         }
+    }
+
+    /** Lama tayang yang diperpanjang oleh pengaturan "Waktu untuk bertindak" Android, seperti Snackbar Material. */
+    private fun recommendedMillis(millis: Long): Long {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return millis
+        val manager = getSystemService(AccessibilityManager::class.java) ?: return millis
+        return manager.getRecommendedTimeoutMillis(millis.toInt(), AccessibilityManager.FLAG_CONTENT_TEXT).toLong()
     }
 
     private fun confirm(@StringRes title: Int, message: String, @StringRes positive: Int, onConfirm: () -> Unit) {
