@@ -628,10 +628,14 @@ private fun ClassTextButton(
     }
 }
 
+private const val SAMPLE_SCHOOL = "SD Contoh"
+private const val SAMPLE_YEAR = "2026/2027"
+private const val SAMPLE_CREATED = "2026-07-01T00:00:00Z"
+
 private val SampleClasses = listOf(
-    ClassSummary("c1", "Kelas 2A", "2", "SD Contoh", "2026/2027", "AB12CD", true, 24, "2026-07-01T00:00:00Z"),
-    ClassSummary("c2", "Kelas 3B", "3", "SD Contoh", "2026/2027", "EF34GH", false, 18, "2026-07-01T00:00:00Z"),
-    ClassSummary("c3", "Kelas 1C", "1", "SD Contoh", "2025/2026", "IJ56KL", false, 20, "2025-07-01T00:00:00Z", "2026-06-30T00:00:00Z")
+    ClassSummary("c1", "Kelas 2A", "2", SAMPLE_SCHOOL, SAMPLE_YEAR, "AB12CD", true, 24, SAMPLE_CREATED),
+    ClassSummary("c2", "Kelas 3B", "3", SAMPLE_SCHOOL, SAMPLE_YEAR, "EF34GH", false, 18, SAMPLE_CREATED),
+    ClassSummary("c3", "Kelas 1C", "1", SAMPLE_SCHOOL, "2025/2026", "IJ56KL", false, 20, SAMPLE_CREATED, "2026-06-30T00:00:00Z")
 )
 
 @Preview(showBackground = true, heightDp = 900)
