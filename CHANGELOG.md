@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.4.0](https://github.com/kiboozapp/kibooz-app/compare/v0.3.0...v0.4.0) (2026-11-28)
+
+
+### Features
+
+* **chat:** rewrite the chat attachment viewer in Compose ([2cdfcb1](https://github.com/kiboozapp/kibooz-app/commit/2cdfcb16393d708f89de14ad48b3a990d12bd2bc))
+* **chat:** rewrite the chat attachment viewer in Compose ([#172](https://github.com/kiboozapp/kibooz-app/issues/172)) ([0d75469](https://github.com/kiboozapp/kibooz-app/commit/0d7546944841487af36e1a872166ae2204f0908a))
+* **chat:** rewrite the conversation screen in Compose ([913756a](https://github.com/kiboozapp/kibooz-app/commit/913756a8af1605722e1062978e260b6756514fe9))
+* **chat:** rewrite the conversation screen in Compose ([#173](https://github.com/kiboozapp/kibooz-app/issues/173)) ([1fae817](https://github.com/kiboozapp/kibooz-app/commit/1fae817204dd751c0ecbb712bb98982a9fa5bada))
+* **chat:** rewrite the message list screen in Compose ([56da369](https://github.com/kiboozapp/kibooz-app/commit/56da3696be266c5beefb97b25974861887083688))
+* **chat:** rewrite the message list screen in Compose ([#171](https://github.com/kiboozapp/kibooz-app/issues/171)) ([a987f2e](https://github.com/kiboozapp/kibooz-app/commit/a987f2ee830bc022e617c3b3160b62785f9c943c))
+* **guru:** rewrite the class theme screen in Compose ([bf33f9f](https://github.com/kiboozapp/kibooz-app/commit/bf33f9fa9983a2a0922e2e6c21810350ac1404d6))
+* **guru:** rewrite the class theme screen in Compose ([#174](https://github.com/kiboozapp/kibooz-app/issues/174)) ([c19b5cd](https://github.com/kiboozapp/kibooz-app/commit/c19b5cdc1340cf01620168f3a583e9bd63ffa661))
+* **wali:** rewrite the parent classroom screen in Compose ([#169](https://github.com/kiboozapp/kibooz-app/issues/169)) ([0f0e1a3](https://github.com/kiboozapp/kibooz-app/commit/0f0e1a34cee18f57a01a0b39c75ec20f944473f6))
+
+
+### Bug Fixes
+
+* **chat:** center the filter label, silence doubled TalkBack text and wait for the outage countdown ([a0a58b1](https://github.com/kiboozapp/kibooz-app/commit/a0a58b13f39eea2bd7805292c3826e2547b1bb32))
+* **chat:** center the video like the XML layout and keep the error live region composed ([af2114c](https://github.com/kiboozapp/kibooz-app/commit/af2114cfdef6de20d5f870ca04a1fbfa5c90479b))
+* **chat:** follow the bottom when the list shrinks and harden row keys, photo reloads and the draft limit ([0724389](https://github.com/kiboozapp/kibooz-app/commit/07243891530b686e97d7fdf5b3fceb929be70739))
+* **chat:** give the row card content a row scope so the weights resolve ([7fad547](https://github.com/kiboozapp/kibooz-app/commit/7fad547740efb10e49e9fc550b8d6fb4a5adafa4))
+* **chat:** give the top progress bar no space while it is hidden like the XML screen ([3e08080](https://github.com/kiboozapp/kibooz-app/commit/3e0808065d4df10665aedd06a3557b69101dab0c))
+* **chat:** keep a half visible last message at the bottom when the keyboard opens ([988df07](https://github.com/kiboozapp/kibooz-app/commit/988df07cb65c7ed27a0c7ee7a2909cbc4d257b0b))
+* **chat:** keep actionable snackbars open on Android 9 and older with touch exploration ([0f65f8c](https://github.com/kiboozapp/kibooz-app/commit/0f65f8ca6ed2d7d44d08fae2c73d346e5c20e522))
+* **chat:** keep emoji whole when a paste reaches the draft limit ([e5d994b](https://github.com/kiboozapp/kibooz-app/commit/e5d994bed5aa9b2b0a335cf155e803f453be56ee))
+* **chat:** never split an emoji at the draft limit and extract test emoji constants ([c0f2dc6](https://github.com/kiboozapp/kibooz-app/commit/c0f2dc6d839934df6447c64f36a31d91dadbf08b))
+* **guru:** drop the title end margin when the class code pill is hidden ([e22de55](https://github.com/kiboozapp/kibooz-app/commit/e22de551dc115ec541d0f5d21097d2d49101cbfe))
+* **wali:** keep the bar above the keyboard and fill the width with a single matching card ([44a7dc5](https://github.com/kiboozapp/kibooz-app/commit/44a7dc5b512b5b078451e18716b8355a31b38f07))
+* **wali:** restore the state delegate imports the shared grid move dropped ([d908580](https://github.com/kiboozapp/kibooz-app/commit/d908580c7245dfb14471794debfbe5915ed0640c))
+
 ## [0.3.0](https://github.com/kiboozapp/kibooz-app/compare/v0.2.0...v0.3.0) (2026-11-28)
 
 
