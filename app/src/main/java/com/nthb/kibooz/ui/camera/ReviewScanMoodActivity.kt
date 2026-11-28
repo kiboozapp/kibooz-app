@@ -2,32 +2,36 @@ package com.nthb.kibooz.ui.camera
 
 import android.content.Intent
 import android.os.Bundle
-import android.view.View
 import android.widget.Toast
+import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.snackbar.Snackbar
 import com.nthb.kibooz.R
 import com.nthb.kibooz.appContainer
-import com.nthb.kibooz.databinding.ActivityReviewScanMoodBinding
 import com.nthb.kibooz.model.ScannedStudentMood
 import com.nthb.kibooz.ui.guru.DashboardGuruActivity
-import com.nthb.kibooz.util.InsetsUtil
+import com.nthb.kibooz.ui.theme.KiboozTheme
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 class ReviewScanMoodActivity : AppCompatActivity() {
 
-    private val binding by lazy { ActivityReviewScanMoodBinding.inflate(layoutInflater) }
-    private val studentList = mutableListOf<ScannedStudentMood>()
-    private lateinit var adapter: ReviewScanMoodAdapter
+    private val studentList = mutableStateListOf<ScannedStudentMood>()
 
     private val viewModel: ReviewMoodViewModel by viewModels { ReviewMoodViewModel.Factory(appContainer.moodRepository) }
     private val roster: ReviewRosterViewModel by viewModels {
@@ -38,28 +42,42 @@ class ReviewScanMoodActivity : AppCompatActivity() {
     private var saving = false
     private var retryInSeconds: Int? = null
 
+    // Hitungan di layar. Baris diubah langsung oleh pilihan mood, jadi hitungannya disusun ulang setiap perubahan
+    private var summary by mutableStateOf(ReviewSummary())
+
+    private val snackbarHostState = SnackbarHostState()
+    private var snackbarJob: Job? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(binding.root)
 
-        // Apply edge-to-edge system insets
-        InsetsUtil.applySystemBarInsets(
-            root = binding.clRootReview,
-            headerView = binding.clTopBar,
-            bottomBar = binding.clBottomBar
-        )
-
-        setupDateHeader()
-        loadScannedData()
-        setupRecyclerView()
-        setupListeners()
-        updateSummaryStats()
-        observeSaveState()
-    }
-
-    private fun setupDateHeader() {
         val dateFormat = SimpleDateFormat("EEEE, d MMMM yyyy", Locale("id", "ID"))
-        binding.tvSubHeaderInfo.text = dateFormat.format(Date())
+        val date = dateFormat.format(Date())
+
+        loadScannedData()
+        updateSummaryStats()
+
+        setContent {
+            KiboozTheme {
+                ReviewScanMoodScreen(
+                    date = date,
+                    summary = summary,
+                    students = studentList,
+                    snackbarHostState = snackbarHostState,
+                    onBack = ::finish,
+                    // Kembali ke kamera untuk memindai ulang
+                    onRescan = ::finish,
+                    // Siswa yang terlewat dipilih dari daftar kelas yang sebenarnya (id dari server), bukan dari nama yang diketik
+                    onAddStudent = ::addMissedStudent,
+                    onConfirmAll = ::confirmAndSaveAll,
+                    onMoodChanged = ::updateSummaryStats,
+                    onConfirmed = ::updateSummaryStats,
+                    onDelete = ::showDeleteConfirmationDialog
+                )
+            }
+        }
+
+        observeSaveState()
     }
 
     private fun loadScannedData() {
@@ -68,44 +86,8 @@ class ReviewScanMoodActivity : AppCompatActivity() {
         val passedList = intent.getSerializableExtra(EXTRA_STUDENTS) as? ArrayList<ScannedStudentMood>
 
         if (!passedList.isNullOrEmpty()) {
-            studentList.addAll(passedList)
-        }
-    }
-
-    private fun setupRecyclerView() {
-        adapter = ReviewScanMoodAdapter(
-            students = studentList,
-            onMoodChanged = { _, _ ->
-                updateSummaryStats()
-            },
-            onConfirmed = { _ ->
-                updateSummaryStats()
-            },
-            onDeleteClicked = { student, position ->
-                showDeleteConfirmationDialog(student, position)
-            }
-        )
-
-        binding.rvScannedStudents.layoutManager = LinearLayoutManager(this)
-        binding.rvScannedStudents.adapter = adapter
-    }
-
-    private fun setupListeners() {
-        binding.ivBack.setOnClickListener {
-            finish()
-        }
-
-        binding.btnScanUlang.setOnClickListener {
-            // Kembali ke kamera untuk memindai ulang
-            finish()
-        }
-
-        // Siswa yang terlewat dipilih dari daftar kelas yang sebenarnya (id dari server), bukan dari nama yang diketik
-        binding.btnTambahSiswaManual.setOnClickListener { addMissedStudent() }
-        binding.ivAddStudent.setOnClickListener { addMissedStudent() }
-
-        binding.btnConfirmAll.setOnClickListener {
-            confirmAndSaveAll()
+            // Satu baris untuk tiap siswa. Id yang sama membuat kunci baris di layar bentrok
+            studentList.addAll(passedList.distinctBy { it.id })
         }
     }
 
@@ -113,10 +95,7 @@ class ReviewScanMoodActivity : AppCompatActivity() {
         val state = roster.state.value
         when {
             state.error != null -> {
-                Snackbar.make(binding.root, state.error, Snackbar.LENGTH_LONG)
-                    .setAnchorView(binding.clBottomBar)
-                    .setAction(R.string.review_coba_lagi) { roster.load() }
-                    .show()
+                showSnackbar(state.error, SnackbarDuration.Long) { roster.load() }
                 roster.errorShown()
             }
             !state.loaded -> Toast.makeText(this, R.string.review_tambah_memuat, Toast.LENGTH_SHORT).show()
@@ -138,8 +117,6 @@ class ReviewScanMoodActivity : AppCompatActivity() {
             .setTitle(getString(R.string.review_tambah_pilih_mood, student.name))
             .setItems(labels.map(::reviewMoodText).toTypedArray()) { _, which ->
                 studentList += manualRow(student, labels[which], R.drawable.img_avatar_siswa)
-                adapter.notifyItemInserted(studentList.lastIndex)
-                binding.rvScannedStudents.scrollToPosition(studentList.lastIndex)
                 updateSummaryStats()
                 Toast.makeText(this, getString(R.string.review_tambah_berhasil, student.name), Toast.LENGTH_SHORT).show()
             }
@@ -148,53 +125,21 @@ class ReviewScanMoodActivity : AppCompatActivity() {
     }
 
     private fun updateSummaryStats() {
-        val total = studentList.size
-        val unconfirmed = studentList.count { it.needsConfirmation() }
-        binding.tvTotalDetected.text = "$total Siswa Siap Disimpan"
-        binding.btnConfirmAll.text = when {
-            retryInSeconds != null -> getString(R.string.batas_laju_menunggu, retryInSeconds)
-            saving -> getString(R.string.review_menyimpan)
-            unconfirmed > 0 -> getString(R.string.review_konfirmasi_dulu, unconfirmed)
-            else -> getString(R.string.review_simpan, total)
-        }
-
-        if (total == 0) {
-            binding.rvScannedStudents.visibility = View.GONE
-            binding.llEmptyState.visibility = View.VISIBLE
-            binding.btnConfirmAll.isEnabled = false
-            binding.tvCountHappy.text = "😊 0 Senang"
-            binding.tvCountKalem.text = "😌 0 Kalem"
-            binding.tvCountSedih.text = "😢 0 Sedih"
-            binding.tvCountBingung.text = "🤔 0 Ragu"
-            binding.tvCountMarah.text = "😠 0 Kesal"
-            return
-        }
-
-        binding.rvScannedStudents.visibility = View.VISIBLE
-        binding.llEmptyState.visibility = View.GONE
-        // BR-04: hasil di bawah 75% harus dikonfirmasi atau diganti dulu
-        binding.btnConfirmAll.isEnabled = !saving && unconfirmed == 0
-
-        val happyCount = studentList.count { it.currentMood == "SENANG" }
-        val kalemCount = studentList.count { it.currentMood == "KALEM" }
-        val sedihCount = studentList.count { it.currentMood == "SEDIH" }
-        val bingungCount = studentList.count { it.currentMood == "BINGUNG" }
-        val marahCount = studentList.count { it.currentMood == "MARAH" }
-
-        binding.tvCountHappy.text = "😊 $happyCount Senang"
-        binding.tvCountKalem.text = "😌 $kalemCount Kalem"
-        binding.tvCountSedih.text = "😢 $sedihCount Sedih"
-        binding.tvCountBingung.text = "🤔 $bingungCount Ragu"
-        binding.tvCountMarah.text = "😠 $marahCount Kesal"
+        summary = ReviewSummary(
+            total = studentList.size,
+            unconfirmed = studentList.count { it.needsConfirmation() },
+            counts = REVIEW_MOOD_LABELS.associateWith { label -> studentList.count { it.currentMood == label } },
+            saving = saving,
+            retryInSeconds = retryInSeconds
+        )
     }
 
-    private fun showDeleteConfirmationDialog(student: ScannedStudentMood, position: Int) {
+    private fun showDeleteConfirmationDialog(student: ScannedStudentMood) {
         MaterialAlertDialogBuilder(this)
             .setTitle("Hapus dari Daftar Scan?")
             .setMessage("Data emosi ${student.studentName} akan dihapus dari sesi review ini.")
             .setPositiveButton("Hapus") { _, _ ->
-                studentList.removeAt(position)
-                adapter.notifyItemRemoved(position)
+                studentList.removeAll { it.id == student.id }
                 updateSummaryStats()
                 Toast.makeText(this, "${student.studentName} dihapus dari daftar", Toast.LENGTH_SHORT).show()
             }
@@ -237,19 +182,33 @@ class ReviewScanMoodActivity : AppCompatActivity() {
         finish()
     }
 
-    private fun showError(errorRes: Int, limitReachedFor: List<String>) {
+    private fun showError(@StringRes errorRes: Int, limitReachedFor: List<String>) {
         val names = studentList.filter { it.id in limitReachedFor }.joinToString { it.studentName }
-        val message = if (names.isNotEmpty()) {
-            getString(R.string.review_batas_siswa, names)
-        } else {
-            getString(errorRes)
-        }
+        val messageRes = if (names.isNotEmpty()) R.string.review_batas_siswa else errorRes
+        val message = if (names.isNotEmpty()) getString(messageRes, names) else getString(messageRes)
 
-        Snackbar.make(binding.root, message, Snackbar.LENGTH_INDEFINITE)
-            .setAnchorView(binding.clBottomBar)
-            .setAction(R.string.review_coba_lagi) { viewModel.save(classId, studentList) }
-            .show()
+        showSnackbar(message, SnackbarDuration.Indefinite) { viewModel.save(classId, studentList) }
         viewModel.errorShown()
+    }
+
+    private fun showSnackbar(@StringRes messageRes: Int, duration: SnackbarDuration, onRetry: () -> Unit) {
+        showSnackbar(getString(messageRes), duration, onRetry)
+    }
+
+    /** Snackbar baru menggantikan yang lama, karena SnackbarHostState mengantrekan dan yang tanpa batas waktu menahan antrean. */
+    private fun showSnackbar(message: String, duration: SnackbarDuration, onRetry: () -> Unit) {
+        snackbarJob?.cancel()
+        val retryLabel = getString(R.string.review_coba_lagi)
+        snackbarJob = lifecycleScope.launch {
+            val result = snackbarHostState.showSnackbar(
+                message = message,
+                actionLabel = retryLabel,
+                // Snackbar Material lama bisa digeser untuk ditutup, jadi yang tanpa batas waktu diberi tombol tutup
+                withDismissAction = duration == SnackbarDuration.Indefinite,
+                duration = duration
+            )
+            if (result == SnackbarResult.ActionPerformed) onRetry()
+        }
     }
 
     companion object {

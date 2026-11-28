@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_judul">Review Hasil Scan Mood</string>
+    <string name="review_kembali_kamera">Kembali ke Kamera</string>
+    <string name="review_tambah_manual">Tambah Siswa Manual</string>
+    <string name="review_siap_disimpan">%1$d Siswa Siap Disimpan</string>
+    <string name="review_petunjuk">Periksa nama dan ketuk pilihan emosi jika perlu dikoreksi oleh guru.</string>
+    <string name="review_hitung_senang">😊 %1$d Senang</string>
+    <string name="review_hitung_kalem">😌 %1$d Kalem</string>
+    <string name="review_hitung_sedih">😢 %1$d Sedih</string>
+    <string name="review_hitung_ragu">🤔 %1$d Ragu</string>
+    <string name="review_hitung_kesal">😠 %1$d Kesal</string>
+    <string name="review_daftar_judul">Daftar Siswa Tervalidasi</string>
+    <string name="review_tambah_siswa">+ Tambah Siswa</string>
+    <string name="review_kosong_judul">Tidak Ada Siswa di Daftar</string>
+    <string name="review_kosong_isi">Silakan scan ulang melalui kamera atau tambahkan siswa secara manual.</string>
+    <string name="review_scan_ulang">Scan Ulang</string>
+    <string name="review_hapus">Hapus dari daftar scan</string>
+    <string name="review_pilihan_mood">Pilihan Mood Terkonfirmasi:</string>
+    <string name="review_pilih_senang">😊\nSenang</string>
+    <string name="review_pilih_kalem">😌\nKalem</string>
+    <string name="review_pilih_sedih">😢\nSedih</string>
+    <string name="review_pilih_ragu">🤔\nRagu</string>
+    <string name="review_pilih_kesal">😠\nKesal</string>
+    <string name="review_catatan_hint">Tambah catatan guru (opsional)...</string>
+    <string name="review_ai_badge">AI: %1$s (%2$d%%)</string>
+</resources>
