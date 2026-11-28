@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -159,7 +160,8 @@ internal data class RuangKelasWaliActions(
  */
 @Composable
 internal fun RuangKelasWaliScreen(subtitle: String?, pending: PendingMoveBanner?, actions: RuangKelasWaliActions) {
-    KiboozWaliScaffold(selected = null, onTab = actions.onTab, onScan = actions.onScan) {
+    var query by rememberSaveable { mutableStateOf("") }
+    KiboozWaliScaffold(selected = null, onTab = actions.onTab, onScan = actions.onScan, modifier = Modifier.imePadding()) {
         Column(Modifier.fillMaxSize().background(colorResource(R.color.kibooz_background))) {
             Header(subtitle, actions.onBack, actions.onJoin)
             Column(
@@ -170,7 +172,6 @@ internal fun RuangKelasWaliScreen(subtitle: String?, pending: PendingMoveBanner?
                     .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 24.dp)
             ) {
                 pending?.let { PendingBanner(it, actions.onCancelMove) }
-                var query by rememberSaveable { mutableStateOf("") }
                 SearchField(query) { query = it }
                 SubjectGrid(query.trim().lowercase(), actions.onSubject)
             }
@@ -319,7 +320,10 @@ private fun SearchField(query: String, onQuery: (String) -> Unit) {
     }
 }
 
-/** Dua kolom kartu. Kartu yang tidak cocok dengan pencarian hilang dan sisanya naik mengisi kolom. */
+/**
+ * Dua kolom kartu. Kartu yang tidak cocok dengan pencarian hilang dan sisanya naik mengisi kolom. Kartu terakhir yang
+ * sendirian di baris tetap separuh lebar, kecuali bila hanya satu kartu yang tersisa, yang memenuhi lebar seperti GridLayout.
+ */
 @Composable
 private fun SubjectGrid(query: String, onSubject: (WaliSubject) -> Unit) {
     val shown = WaliSubjects.filter { subjectMatches(query, it.keywords) }
@@ -330,7 +334,7 @@ private fun SubjectGrid(query: String, onSubject: (WaliSubject) -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(SubjectMargin * 2)
             ) {
                 pair.forEach { subject -> SubjectCard(subject, Modifier.weight(1f)) { onSubject(subject) } }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                if (pair.size == 1 && shown.size > 1) Spacer(Modifier.weight(1f))
             }
         }
     }
