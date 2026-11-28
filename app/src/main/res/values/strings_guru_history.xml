@@ -15,5 +15,5 @@
     <string name="guru_history_badge_mood">Mood Siswa</string>
     <string name="guru_history_badge_panduan">Panduan Wali</string>
     <string name="guru_history_badge_video">Video Belajar</string>
-    <string name="guru_history_oleh">Oleh: %1$s</string>
+    <string name="guru_history_oleh">Oleh:</string>
 </resources>

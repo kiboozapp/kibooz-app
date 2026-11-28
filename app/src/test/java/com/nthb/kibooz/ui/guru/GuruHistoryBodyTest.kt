@@ -11,6 +11,11 @@ import java.io.IOException
 
 class GuruHistoryBodyTest {
 
+    private val byLabel = "Oleh:"
+    private val actor = "Bu Sari"
+    private val description = "8 siswa senang"
+    private val serverMessage = "Terjadi kesalahan"
+
     private fun event(
         type: String = "mood",
         actor: String? = null,
@@ -47,7 +52,7 @@ class GuruHistoryBodyTest {
 
     @Test
     fun `another failure shows the server message`() {
-        assertEquals(HistoryBody.Failed("Terjadi kesalahan"), historyBody(failure(500, "Terjadi kesalahan")))
+        assertEquals(HistoryBody.Failed(serverMessage), historyBody(failure(500, serverMessage)))
     }
 
     @Test
@@ -74,15 +79,15 @@ class GuruHistoryBodyTest {
 
     @Test
     fun `the detail joins the actor and the description on two lines`() {
-        val detail = historyDetail(event(actor = "Bu Sari", description = "8 siswa senang")) { "Oleh: $it" }
+        val detail = historyDetail(event(actor = actor, description = description), byLabel)
 
-        assertEquals("Oleh: Bu Sari\n8 siswa senang", detail)
+        assertEquals("$byLabel $actor\n$description", detail)
     }
 
     @Test
     fun `blank parts are skipped and no detail remains when both are blank`() {
-        assertEquals("Saja", historyDetail(event(actor = "  ", description = "Saja")) { "Oleh: $it" })
-        assertNull(historyDetail(event(actor = "", description = null)) { "Oleh: $it" })
+        assertEquals(description, historyDetail(event(actor = "  ", description = description), byLabel))
+        assertNull(historyDetail(event(actor = "", description = null), byLabel))
     }
 
     @Test

@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -87,9 +89,9 @@ internal fun historyBadge(type: String): HistoryBadge = when (type) {
 }
 
 /** Baris keterangan di bawah judul. Nama pelaku dan deskripsi yang kosong dilewati, null bila keduanya kosong. */
-internal fun historyDetail(event: GuruHistoryEvent, actorLabel: (String) -> String): String? {
+internal fun historyDetail(event: GuruHistoryEvent, byLabel: String): String? {
     val parts = buildList {
-        event.actorName?.takeIf { it.isNotBlank() }?.let { add(actorLabel(it)) }
+        event.actorName?.takeIf { it.isNotBlank() }?.let { add("$byLabel $it") }
         event.description?.takeIf { it.isNotBlank() }?.let { add(it) }
     }
     return parts.takeIf { it.isNotEmpty() }?.joinToString("\n")
@@ -153,10 +155,12 @@ internal fun GuruHistoryScreen(
 
 @Composable
 private fun Filters(selected: HistoryFilter, onFilter: (HistoryFilter) -> Unit) {
+    // Jarak samping di luar gulir, jadi chip terpotong di tepi jarak seperti HorizontalScrollView di layar XML
     Row(
         Modifier
+            .padding(horizontal = 20.dp)
             .horizontalScroll(rememberScrollState())
-            .padding(start = 20.dp, top = 14.dp, end = 20.dp, bottom = 6.dp)
+            .padding(top = 14.dp, bottom = 6.dp)
     ) {
         HistoryFilter.entries.forEachIndexed { index, filter ->
             val active = filter == selected
@@ -166,7 +170,13 @@ private fun Filters(selected: HistoryFilter, onFilter: (HistoryFilter) -> Unit) 
                     .padding(start = if (index == 0) 0.dp else 8.dp)
                     .clip(ChipShape)
                     .background(if (active) colorResource(R.color.kibooz_primary_purple) else Color.Transparent)
-                    .selectable(selected = active, role = Role.Tab) { onFilter(filter) }
+                    // Chip di layar XML tidak punya riak, jadi sentuhannya tanpa indikasi
+                    .selectable(
+                        selected = active,
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        role = Role.Tab
+                    ) { onFilter(filter) }
                     .padding(horizontal = 16.dp, vertical = 7.dp),
                 color = if (active) Color.White else colorResource(R.color.kibooz_text_muted),
                 fontSize = 13.sp,
@@ -190,7 +200,7 @@ private fun Note(text: String) {
 @Composable
 private fun EventCard(event: GuruHistoryEvent) {
     val badge = historyBadge(event.type)
-    val detail = historyDetail(event, actorLabel = { stringResource(R.string.guru_history_oleh, it) })
+    val detail = historyDetail(event, byLabel = stringResource(R.string.guru_history_oleh))
     Column(
         Modifier
             .padding(bottom = 10.dp)
