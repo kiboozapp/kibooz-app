@@ -76,3 +76,33 @@ fun buildChatRows(
     state.local?.let { rows += LocalRow(it) }
     return rows
 }
+
+/** Yang tampil di badan layar percakapan. Hanya salah satu dari keempatnya yang menyala pada satu waktu. */
+data class ChatBodyView(val loading: Boolean, val failed: Boolean, val empty: Boolean, val list: Boolean)
+
+/**
+ * Memutuskan badan layar dari state. Memuat selama muat awal, gagal bila muat awal atau percakapan yang hilang
+ * punya galat dan tidak ada gangguan server, kosong bila percakapan terbuka tanpa pesan, dan daftar bila ada pesan.
+ */
+fun chatBodyView(state: ChatState): ChatBodyView {
+    val hasContent = state.timeline.messages.isNotEmpty() || state.local != null
+    val usable = state.loaded && !state.gone
+    return ChatBodyView(
+        loading = state.loading && !state.loaded && state.outage == null,
+        failed = (!state.loaded || state.gone) && !state.loading && state.loadError != null && state.outage == null,
+        empty = usable && !hasContent,
+        list = usable && hasContent
+    )
+}
+
+/**
+ * Kunci tiap baris untuk daftar, dan dijamin tidak kembar. Penanda tanggal yang sama bisa muncul dua kali bila waktu
+ * pesan tidak urut menurut `id`, dan daftar Compose menolak kunci kembar.
+ */
+fun uniqueRowKeys(rows: List<ChatRow>): List<String> {
+    val seen = mutableMapOf<String, Int>()
+    return rows.map { row ->
+        val count = seen.merge(row.key, 1, Int::plus) ?: 1
+        if (count == 1) row.key else "${row.key}#$count"
+    }
+}

@@ -30,6 +30,9 @@ fun ChatMessage.previewKind(): PreviewKind = when {
 fun ChatMessage.shownMedia(): ChatMedia? =
     media?.takeIf { !deleted && (it.kind == CHAT_MEDIA_PHOTO || it.kind == CHAT_MEDIA_VIDEO) }
 
+/** Kunci penyimpanan lampiran sebuah pesan. Id pesan hanya unik di dalam percakapannya. */
+fun ChatMessage.mediaCacheKey(): String = "$conversationId/$id"
+
 /** Ukuran berkas untuk dibaca orang, misalnya "320 KB" atau "3,2 MB". */
 fun fileSizeLabel(bytes: Long): String {
     if (bytes < BYTES_PER_MB) return "${((bytes + 1023) / 1024).coerceAtLeast(1)} KB"
@@ -104,4 +107,29 @@ fun closedReasonRes(isRoom: Boolean, peerDeleted: Boolean): Int = when {
     isRoom -> R.string.chat_ditutup_kelas_arsip
     peerDeleted -> R.string.chat_ditutup_akun_dihapus
     else -> R.string.chat_ditutup_tidak_sekelas
+}
+
+/**
+ * Hasil mengetik atau menempel pada kotak tulis dengan batas [max] huruf, seperti `maxLength` di EditText. Yang
+ * dipotong adalah teks yang baru dimasukkan dari ujungnya, jadi teks lama di sebelah kanan tidak ikut terpotong.
+ */
+fun limitedMessage(old: String, new: String, max: Int): String {
+    if (new.length <= max) return new
+
+    val shortest = minOf(old.length, new.length)
+    var prefix = 0
+    while (prefix < shortest && old[prefix] == new[prefix]) prefix++
+    var suffix = 0
+    while (suffix < shortest - prefix && old[old.length - 1 - suffix] == new[new.length - 1 - suffix]) suffix++
+
+    // Pasangan pengganti yang hanya sebagian sama tidak boleh dihitung sebagai bagian yang tidak berubah
+    if (prefix > 0 && old[prefix - 1].isHighSurrogate()) prefix--
+    if (suffix > 0 && new[new.length - suffix].isLowSurrogate()) suffix--
+
+    val insertedEnd = new.length - suffix
+    val cut = minOf(new.length - max, insertedEnd - prefix)
+    var keepEnd = insertedEnd - cut
+    // Pasangan pengganti (misalnya emoji) tidak boleh terbelah, jadi separuh yang tersisa ikut dibuang
+    if (cut > 0 && keepEnd > prefix && new[keepEnd - 1].isHighSurrogate()) keepEnd--
+    return (new.substring(0, keepEnd) + new.substring(insertedEnd)).take(max)
 }

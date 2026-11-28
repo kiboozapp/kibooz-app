@@ -65,6 +65,9 @@ class ChatMediaLoader(private val storage: ChatStorage) {
         }
     }
 
+    /** True bila gambar kecil pesan [messageKey] sudah tersimpan, jadi tampil tanpa menunggu unduhan. */
+    fun isCached(messageKey: String): Boolean = cache.get("$messageKey@$THUMBNAIL_SIDE") != null
+
     /** Menampilkan foto yang belum terkirim dari berkas sementaranya. */
     fun showFile(target: ImageView, file: File, onResult: (loaded: Boolean) -> Unit = {}) {
         show(target, file.absolutePath, file.absolutePath, null, onResult) {

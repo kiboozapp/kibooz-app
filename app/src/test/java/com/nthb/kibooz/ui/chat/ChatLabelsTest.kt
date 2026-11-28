@@ -164,4 +164,49 @@ class ChatLabelsTest {
         const val LABEL_GURU = "Guru"
         const val LABEL_WALI = "Wali murid"
     }
+
+    @Test
+    fun `typing below the limit keeps the new text`() {
+        assertEquals("halo!", limitedMessage("halo", "halo!", 10))
+    }
+
+    @Test
+    fun `a character typed at the start of a full text is dropped and the end survives`() {
+        val full = "a".repeat(9) + "Z"
+
+        assertEquals(full, limitedMessage(full, "x$full", 10))
+    }
+
+    @Test
+    fun `a long paste at the end is cut to fit`() {
+        assertEquals("halo12345", limitedMessage("halo", "halo1234567890", 9))
+    }
+
+    @Test
+    fun `a paste into the middle is cut from its own end`() {
+        assertEquals("ab123cd", limitedMessage("abcd", "ab12345cd", 7))
+    }
+
+    @Test
+    fun `a pasted emoji that does not fully fit is dropped whole`() {
+        val old = "a".repeat(9)
+
+        assertEquals(old, limitedMessage(old, old + GRIN, 10))
+    }
+
+    @Test
+    fun `a pasted emoji that fits is kept whole`() {
+        val old = "a".repeat(8)
+
+        assertEquals(old + GRIN, limitedMessage(old, old + GRIN, 10))
+    }
+
+    @Test
+    fun `an emoji replaced by another emoji with the same low half is never split`() {
+        assertEquals("x", limitedMessage(LOCK, "x" + SICK, 2))
+    }
 }
+
+private const val GRIN = "\uD83D\uDE00"
+private const val LOCK = "\uD83D\uDD12"
+private const val SICK = "\uD83E\uDD12"
