@@ -490,8 +490,7 @@ private fun TeacherNotes(student: ScannedStudentMood) {
     BasicTextField(
         value = notes,
         onValueChange = {
-            // Tempelan yang melewati batas dipotong sampai batas, seperti InputFilter.LengthFilter
-            val limited = it.take(MAX_NOTES_LENGTH)
+            val limited = limitedNotes(notes, it, MAX_NOTES_LENGTH)
             notes = limited
             student.teacherNotes = limited
         },
@@ -519,6 +518,21 @@ private fun TeacherNotes(student: ScannedStudentMood) {
             }
         }
     )
+}
+
+/**
+ * Teks lama dipertahankan dan hanya bagian yang baru disisipkan yang dipotong sampai muat di [max], seperti
+ * `InputFilter.LengthFilter`. Dengan begitu tempelan atau ketikan di awal tidak membuang huruf di ujung teks.
+ */
+internal fun limitedNotes(old: String, new: String, max: Int): String {
+    if (new.length <= max) return new
+
+    val prefix = old.commonPrefixWith(new).length
+    val suffix = old.substring(prefix).commonSuffixWith(new.substring(prefix)).length
+    val inserted = new.substring(prefix, new.length - suffix)
+    // Yang dipertahankan dari teks lama adalah awalan dan akhiran yang sama, selebihnya diganti oleh sisipan
+    val room = (max - prefix - suffix).coerceAtLeast(0)
+    return old.take(prefix) + inserted.take(room) + old.takeLast(suffix)
 }
 
 /** Bilah simpan di bawah. Warna tombol simpan tetap ungu saat nonaktif, seperti MaterialButton di layar XML. */
