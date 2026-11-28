@@ -4,8 +4,10 @@ import android.content.Intent
 import android.os.Bundle
 import android.util.Size
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
+import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.annotation.StringRes
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
@@ -15,33 +17,49 @@ import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
-import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.snackbar.Snackbar
 import com.nthb.kibooz.R
 import com.nthb.kibooz.appContainer
-import com.nthb.kibooz.databinding.ActivityCameraScanMoodBinding
+import com.nthb.kibooz.ml.ClassifierProvider
 import com.nthb.kibooz.ml.FrameSize
 import com.nthb.kibooz.ml.MoodAnalysisAnalyzer
-import com.nthb.kibooz.ml.ClassifierProvider
-import com.nthb.kibooz.ml.isScanAllowed
 import com.nthb.kibooz.ml.TrackedFace
+import com.nthb.kibooz.ml.isScanAllowed
 import com.nthb.kibooz.model.ScannedStudentMood
 import com.nthb.kibooz.ui.common.OverlayFace
 import com.nthb.kibooz.ui.common.badgeText
-import com.nthb.kibooz.util.InsetsUtil
+import com.nthb.kibooz.ui.theme.KiboozTheme
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 class CameraScanMoodActivity : AppCompatActivity() {
 
-    private val binding by lazy { ActivityCameraScanMoodBinding.inflate(layoutInflater) }
-    private lateinit var cameraPermission: CameraPermissionHelper
+    // Null sampai onCreate lolos gerbang model. Gerbang itu bisa menutup layar sebelum helper dibuat
+    private var cameraPermission: CameraPermissionHelper? = null
+
+    // TextureView dan bukan SurfaceView bawaan, karena hanya TextureView yang ikut terpotong oleh clipToBounds di layar
+    private val previewView by lazy {
+        PreviewView(this).apply {
+            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+            scaleType = PreviewView.ScaleType.FILL_CENTER
+        }
+    }
 
     private val analysisExecutor = Executors.newSingleThreadExecutor()
     private val session = MoodScanSession()
@@ -53,9 +71,17 @@ class CameraScanMoodActivity : AppCompatActivity() {
     private var analyzer: MoodAnalysisAnalyzer? = null
     private var consentDialog: AlertDialog? = null
     private var classDialog: AlertDialog? = null
-    private var errorBar: Snackbar? = null
     private var consentAccepted = false
-    private var isFlashOn = false
+
+    // Keadaan tampilan yang bukan milik ViewModel: izin, cahaya, senter dan wajah pada frame terakhir
+    // Izin null selama belum diketahui, supaya panel izin tidak muncul di belakang dialog izin sistem
+    private var permission by mutableStateOf<CameraPermissionState?>(null)
+    private var lowLight by mutableStateOf(false)
+    private var flashOn by mutableStateOf(false)
+    private var display by mutableStateOf(MoodScanDisplay())
+
+    private val snackbarHostState = SnackbarHostState()
+    private var errorJob: Job? = null
 
     private var lastFrame: FrameSize? = null
     private var lastFaces: List<TrackedFace> = emptyList()
@@ -67,7 +93,7 @@ class CameraScanMoodActivity : AppCompatActivity() {
         }
 
         override fun onLowLight(isLow: Boolean) {
-            runOnUiThread { if (!isDestroyed) binding.tvLowLight.isVisible = isLow }
+            runOnUiThread { if (!isDestroyed) lowLight = isLow }
         }
     }
 
@@ -84,46 +110,42 @@ class CameraScanMoodActivity : AppCompatActivity() {
             return
         }
 
-        setContentView(binding.root)
-
-        InsetsUtil.applySystemBarInsets(
-            root = binding.root,
-            headerView = binding.clTopOverlay,
-            bottomBar = binding.clBottomControls
-        )
-
         consentAccepted = savedInstanceState?.getBoolean(STATE_CONSENT_ACCEPTED) ?: false
-        binding.tvDetectionStatus.setText(R.string.mood_status_mencari)
-        binding.tvModelContoh.isVisible = placeholder
 
-        setupListeners()
+        val permissionHelper = CameraPermissionHelper(this) { newState ->
+            permission = newState
+            if (newState == CameraPermissionState.GRANTED && consentAccepted) startCamera()
+        }
+        cameraPermission = permissionHelper
+
+        setContent {
+            KiboozTheme {
+                CameraScanMoodScreen(
+                    display = display,
+                    permission = permission,
+                    lowLight = lowLight,
+                    placeholderModel = placeholder,
+                    flashOn = flashOn,
+                    snackbarHostState = snackbarHostState,
+                    onBack = ::finish,
+                    onFlash = ::toggleFlash,
+                    onReview = ::onReviewClicked,
+                    onPermissionAction = permissionHelper::requestOrOpenSettings,
+                    onFace = ::showStudentPicker,
+                    cameraPreview = { AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize()) }
+                )
+            }
+        }
+
         viewModel.start(intent.getStringExtra(EXTRA_CLASS_ID))
         observeScanState()
 
-        cameraPermission = CameraPermissionHelper(this) { permission ->
-            showPermissionPanel(permission)
-            val granted = permission == CameraPermissionState.GRANTED
-            binding.btnCaptureMood.isEnabled = granted
-            binding.btnCaptureMood.alpha = if (granted) 1f else 0.4f
-            if (granted && consentAccepted) startCamera()
-        }
-        binding.layoutIzinKamera.btnIzinAksi.setOnClickListener { cameraPermission.requestOrOpenSettings() }
-
-        if (consentAccepted) cameraPermission.start() else showConsent()
-    }
-
-    /** Panel penolakan tampil selama izin kamera belum diberikan. */
-    private fun showPermissionPanel(permission: CameraPermissionState) {
-        val panel = binding.layoutIzinKamera
-        val blocked = permission == CameraPermissionState.BLOCKED
-        panel.root.isVisible = permission != CameraPermissionState.GRANTED
-        panel.tvIzinPesan.setText(if (blocked) R.string.izin_kamera_ditolak else R.string.izin_kamera_mood)
-        panel.btnIzinAksi.setText(if (blocked) R.string.izin_kamera_pengaturan else R.string.izin_kamera_beri)
+        if (consentAccepted) permissionHelper.start() else showConsent(permissionHelper)
     }
 
     override fun onResume() {
         super.onResume()
-        if (::cameraPermission.isInitialized) cameraPermission.onResume()
+        cameraPermission?.onResume()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -142,14 +164,14 @@ class CameraScanMoodActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    private fun showConsent() {
+    private fun showConsent(permissionHelper: CameraPermissionHelper) {
         consentDialog = MaterialAlertDialogBuilder(this)
             .setTitle(R.string.konsen_mood_judul)
             .setMessage(R.string.konsen_mood_pesan)
             .setCancelable(false)
             .setPositiveButton(R.string.konsen_mood_mulai) { _, _ ->
                 consentAccepted = true
-                cameraPermission.start()
+                permissionHelper.start()
                 showClassChoiceIfNeeded()
             }
             .setNegativeButton(R.string.konsen_batal) { _, _ -> finish() }
@@ -177,7 +199,7 @@ class CameraScanMoodActivity : AppCompatActivity() {
                 .build()
 
             val preview = Preview.Builder().setResolutionSelector(resolution).build()
-                .also { it.setSurfaceProvider(binding.previewView.surfaceProvider) }
+                .also { it.setSurfaceProvider(previewView.surfaceProvider) }
 
             val classifier = ClassifierProvider.emotion(this)
             if (classifier == null) {
@@ -218,46 +240,31 @@ class CameraScanMoodActivity : AppCompatActivity() {
         render()
     }
 
-    /** Jumlah di tombol adalah siswa yang sudah dipasangkan ke wajah dan labelnya sudah diterima. */
-    private fun updateReviewButton() {
-        val count = session.results().size
-        binding.btnCaptureMood.text = if (count == 0) {
-            getString(R.string.mood_tinjau_kosong)
-        } else {
-            getString(R.string.mood_tinjau, count)
-        }
-    }
-
+    /**
+     * Jumlah di tombol adalah siswa yang sudah dipasangkan ke wajah dan labelnya sudah diterima. Wajah baru digambar
+     * setelah frame pertama tiba.
+     */
     private fun render() {
-        updateReviewButton()
-        val frame = lastFrame ?: return
-
-        binding.faceOverlay.setFaces(
-            frame.width,
-            frame.height,
-            lastFaces.map {
-                OverlayFace(it.trackingId, it.box, it.emotion?.badgeText(), session.studentAt(it.trackingId)?.name)
-            }
+        val frame = lastFrame
+        display = MoodScanDisplay(
+            frame = frame,
+            faces = if (frame == null) {
+                emptyList()
+            } else {
+                lastFaces.map {
+                    OverlayFace(it.trackingId, it.box, it.emotion?.badgeText(), session.studentAt(it.trackingId)?.name)
+                }
+            },
+            matched = if (frame == null) 0 else lastFaces.count { session.studentAt(it.trackingId) != null },
+            reviewCount = session.results().size
         )
-
-        binding.tvDetectionStatus.text = if (lastFaces.isEmpty()) {
-            getString(R.string.mood_status_mencari)
-        } else {
-            getString(
-                R.string.mood_status_wajah,
-                lastFaces.size,
-                lastFaces.count { session.studentAt(it.trackingId) != null }
-            )
-        }
     }
 
     private fun observeScanState() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.state.collect { state ->
-                    errorBar?.dismiss()
-                    errorBar = null
-
+                    dismissError()
                     state.error?.let { showLoadError(it) }
                     showClassChoiceIfNeeded()
                 }
@@ -265,11 +272,22 @@ class CameraScanMoodActivity : AppCompatActivity() {
         }
     }
 
-    private fun showLoadError(messageRes: Int) {
-        errorBar = Snackbar.make(binding.root, messageRes, Snackbar.LENGTH_INDEFINITE)
-            .setAnchorView(binding.clBottomControls)
-            .setAction(R.string.review_coba_lagi) { viewModel.retry() }
-            .also { it.show() }
+    /** Galat memuat tetap tampil sampai pengguna menekan Coba lagi. Snackbar baru menggantikan yang lama. */
+    private fun showLoadError(@StringRes messageRes: Int) {
+        val message = getString(messageRes)
+        errorJob = lifecycleScope.launch {
+            val result = snackbarHostState.showSnackbar(
+                message = message,
+                actionLabel = getString(R.string.review_coba_lagi),
+                duration = SnackbarDuration.Indefinite
+            )
+            if (result == SnackbarResult.ActionPerformed) viewModel.retry()
+        }
+    }
+
+    private fun dismissError() {
+        errorJob?.cancel()
+        errorJob = null
     }
 
     /** Guru yang mengajar beberapa kelas memilih satu. Baru ditampilkan setelah persetujuan agar dialognya tidak bertumpuk. */
@@ -316,81 +334,65 @@ class CameraScanMoodActivity : AppCompatActivity() {
         )
     }
 
-    private fun setupListeners() {
-        binding.ivBack.setOnClickListener {
-            finish()
+    private fun toggleFlash() {
+        val activeCamera = camera
+        if (activeCamera == null || !activeCamera.cameraInfo.hasFlashUnit()) {
+            Toast.makeText(this, R.string.mood_senter_tidak_ada, Toast.LENGTH_SHORT).show()
+            return
         }
 
-        binding.ivFlash.setOnClickListener {
-            val activeCamera = camera
-            if (activeCamera == null || !activeCamera.cameraInfo.hasFlashUnit()) {
-                Toast.makeText(this, R.string.mood_senter_tidak_ada, Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-
-            isFlashOn = !isFlashOn
-            activeCamera.cameraControl.enableTorch(isFlashOn)
-            showFlashState(isFlashOn)
-        }
-
-        binding.faceOverlay.onFaceTapped = { trackingId -> showStudentPicker(trackingId) }
-
-        binding.btnCaptureMood.setOnClickListener {
-            val state = viewModel.state.value
-            val classId = state.classId
-            if (classId.isNullOrBlank()) {
-                val msg = when {
-                    state.loading -> R.string.siswa_memuat
-                    state.error != null -> state.error
-                    else -> R.string.review_kelas_belum_dipilih
-                }
-                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-
-            val results = session.results()
-            val scannedList = if (results.isNotEmpty()) {
-                ArrayList(results.map { mood ->
-                    ScannedStudentMood(
-                        id = mood.student.id,
-                        studentName = mood.student.name,
-                        avatarRes = R.drawable.img_avatar_siswa,
-                        currentMood = mood.emotion.emotion.name,
-                        confidenceScore = mood.emotion.confidence,
-                        teacherNotes = "",
-                        isConfirmed = mood.confirmed,
-                        source = mood.source
-                    )
-                })
-            } else if (state.students.isNotEmpty()) {
-                // Fallback otomatis saat pengujian tanpa deteksi wajah fisik: muat seluruh siswa kelas terdaftar
-                buildFallbackScannedMoods(state.students, R.drawable.img_avatar_siswa)
-            } else {
-                when {
-                    state.loading -> Toast.makeText(this, R.string.siswa_memuat, Toast.LENGTH_SHORT).show()
-                    state.error != null -> Toast.makeText(this, state.error, Toast.LENGTH_LONG).show()
-                    else -> MaterialAlertDialogBuilder(this)
-                        .setTitle(R.string.siswa_kelas_kosong)
-                        .setMessage("Kelas ini belum memiliki siswa terdaftar. Minta orang tua bergabung memakai kode kelas sebelum menyimpan presensi mood.")
-                        .setPositiveButton("Mengerti", null)
-                        .show()
-                }
-                return@setOnClickListener
-            }
-
-            val intent = Intent(this, ReviewScanMoodActivity::class.java)
-                .putExtra(ReviewScanMoodActivity.EXTRA_STUDENTS, scannedList)
-                .putExtra(ReviewScanMoodActivity.EXTRA_CLASS_ID, classId)
-            startActivity(intent)
-            finish()
-        }
+        flashOn = !flashOn
+        activeCamera.cameraControl.enableTorch(flashOn)
     }
 
+    private fun onReviewClicked() {
+        val state = viewModel.state.value
+        val classId = state.classId
+        if (classId.isNullOrBlank()) {
+            val msg = when {
+                state.loading -> R.string.siswa_memuat
+                state.error != null -> state.error
+                else -> R.string.review_kelas_belum_dipilih
+            }
+            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+            return
+        }
 
-    /** Ikon dan label baca layar tombol senter mengikuti keadaannya. */
-    private fun showFlashState(on: Boolean) {
-        binding.ivFlash.setImageResource(if (on) R.drawable.ic_flash_on else R.drawable.ic_flash_off)
-        binding.ivFlash.contentDescription = getString(if (on) R.string.senter_matikan else R.string.senter_nyalakan)
+        val results = session.results()
+        val scannedList = if (results.isNotEmpty()) {
+            ArrayList(results.map { mood ->
+                ScannedStudentMood(
+                    id = mood.student.id,
+                    studentName = mood.student.name,
+                    avatarRes = R.drawable.img_avatar_siswa,
+                    currentMood = mood.emotion.emotion.name,
+                    confidenceScore = mood.emotion.confidence,
+                    teacherNotes = "",
+                    isConfirmed = mood.confirmed,
+                    source = mood.source
+                )
+            })
+        } else if (state.students.isNotEmpty()) {
+            // Fallback otomatis saat pengujian tanpa deteksi wajah fisik: muat seluruh siswa kelas terdaftar
+            buildFallbackScannedMoods(state.students, R.drawable.img_avatar_siswa)
+        } else {
+            when {
+                state.loading -> Toast.makeText(this, R.string.siswa_memuat, Toast.LENGTH_SHORT).show()
+                state.error != null -> Toast.makeText(this, state.error, Toast.LENGTH_LONG).show()
+                else -> MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.siswa_kelas_kosong)
+                    .setMessage("Kelas ini belum memiliki siswa terdaftar. Minta orang tua bergabung memakai kode kelas sebelum menyimpan presensi mood.")
+                    .setPositiveButton("Mengerti", null)
+                    .show()
+            }
+            return
+        }
+
+        val intent = Intent(this, ReviewScanMoodActivity::class.java)
+            .putExtra(ReviewScanMoodActivity.EXTRA_STUDENTS, scannedList)
+            .putExtra(ReviewScanMoodActivity.EXTRA_CLASS_ID, classId)
+        startActivity(intent)
+        finish()
     }
 
     companion object {

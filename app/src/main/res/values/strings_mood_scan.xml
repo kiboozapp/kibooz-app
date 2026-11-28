@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mood_pemindai_judul">AI Pemindai Mood Siswa</string>
+    <string name="mood_arahkan_kelompok">Arahkan ke kelompok siswa untuk deteksi multi-wajah otomatis</string>
+</resources>
