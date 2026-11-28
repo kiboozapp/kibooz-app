@@ -20,8 +20,11 @@ class ForumRepositoryTest {
     @get:Rule
     val timeout: Timeout = Timeout(30, TimeUnit.SECONDS)
 
-    private lateinit var server: MockWebServer
-    private lateinit var repository: ForumRepository
+    private val server = MockWebServer()
+    private val repository: ForumRepository by lazy {
+        val client = testClient(server)
+        ForumRepository(client.create(ForumApi::class.java), client.moshi)
+    }
 
     private val threadJson = """
         {
@@ -46,9 +49,7 @@ class ForumRepositoryTest {
 
     @Before
     fun setUp() {
-        server = MockWebServer().apply { start() }
-        val client = testClient(server)
-        repository = ForumRepository(client.create(ForumApi::class.java), client.moshi)
+        server.start()
     }
 
     @After
