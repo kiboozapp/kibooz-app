@@ -1,12 +1,12 @@
 package com.nthb.kibooz.ui.guru
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,6 +28,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -140,7 +142,7 @@ internal fun PermintaanPindahKelasScreen(
                 if (body.error) state.loadError?.let { LoadError(it, actions.onRetry) }
                 if (body.empty) EmptyState()
                 state.requests.forEach { request ->
-                    RequestCard(request, enabled = state.busyRequestId == null, actions)
+                    key(request.id) { RequestCard(request, enabled = state.busyRequestId == null, actions) }
                 }
             }
         }
@@ -156,7 +158,7 @@ private fun Loading() {
 }
 
 @Composable
-private fun LoadError(message: Int, onRetry: () -> Unit) {
+private fun LoadError(@StringRes message: Int, onRetry: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -217,7 +219,7 @@ private fun EmptyState() {
 
 @Composable
 private fun RequestCard(request: ClassMoveRequest, enabled: Boolean, actions: PermintaanPindahActions) {
-    val time = TimeFormat.localDateTime(request.requestedAt) ?: request.requestedAt
+    val time = remember(request.requestedAt) { TimeFormat.localDateTime(request.requestedAt) ?: request.requestedAt }
     Column(
         Modifier
             .fillMaxWidth()
@@ -258,8 +260,7 @@ private fun RejectButton(enabled: Boolean, modifier: Modifier, onClick: () -> Un
         enabled = enabled,
         shape = ActionShape,
         border = BorderStroke(1.dp, red),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = red, disabledContentColor = red),
-        contentPadding = PaddingValues(horizontal = 12.dp)
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = red, disabledContentColor = red)
     ) {
         Text(stringResource(R.string.guru_pindah_tolak), fontSize = 14.sp, fontWeight = FontWeight.Bold)
     }
@@ -278,8 +279,7 @@ private fun AcceptButton(enabled: Boolean, modifier: Modifier, onClick: () -> Un
             contentColor = Color.White,
             disabledContainerColor = purple,
             disabledContentColor = Color.White
-        ),
-        contentPadding = PaddingValues(horizontal = 12.dp)
+        )
     ) {
         Text(stringResource(R.string.guru_pindah_terima), fontSize = 14.sp, fontWeight = FontWeight.Bold)
     }
