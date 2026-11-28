@@ -25,8 +25,11 @@ suspend fun SnackbarHostState.showTimed(
 }
 
 private fun recommendedMillis(context: Context, millis: Long, withAction: Boolean): Long {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return millis
     val manager = context.getSystemService(AccessibilityManager::class.java) ?: return millis
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+        // Di bawah Android 10 Material menahan pesan bertombol tanpa batas saat TalkBack menjelajah dengan sentuhan
+        return if (withAction && manager.isTouchExplorationEnabled) Long.MAX_VALUE else millis
+    }
     val flags = if (withAction) {
         AccessibilityManager.FLAG_CONTENT_TEXT or AccessibilityManager.FLAG_CONTENT_CONTROLS
     } else {
