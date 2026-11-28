@@ -86,7 +86,8 @@ class ReviewScanMoodActivity : AppCompatActivity() {
         val passedList = intent.getSerializableExtra(EXTRA_STUDENTS) as? ArrayList<ScannedStudentMood>
 
         if (!passedList.isNullOrEmpty()) {
-            studentList.addAll(passedList)
+            // Satu baris untuk tiap siswa. Id yang sama membuat kunci baris di layar bentrok
+            studentList.addAll(passedList.distinctBy { it.id })
         }
     }
 
@@ -138,7 +139,7 @@ class ReviewScanMoodActivity : AppCompatActivity() {
             .setTitle("Hapus dari Daftar Scan?")
             .setMessage("Data emosi ${student.studentName} akan dihapus dari sesi review ini.")
             .setPositiveButton("Hapus") { _, _ ->
-                studentList.remove(student)
+                studentList.removeAll { it.id == student.id }
                 updateSummaryStats()
                 Toast.makeText(this, "${student.studentName} dihapus dari daftar", Toast.LENGTH_SHORT).show()
             }
@@ -199,7 +200,13 @@ class ReviewScanMoodActivity : AppCompatActivity() {
         snackbarJob?.cancel()
         val retryLabel = getString(R.string.review_coba_lagi)
         snackbarJob = lifecycleScope.launch {
-            val result = snackbarHostState.showSnackbar(message = message, actionLabel = retryLabel, duration = duration)
+            val result = snackbarHostState.showSnackbar(
+                message = message,
+                actionLabel = retryLabel,
+                // Snackbar Material lama bisa digeser untuk ditutup, jadi yang tanpa batas waktu diberi tombol tutup
+                withDismissAction = duration == SnackbarDuration.Indefinite,
+                duration = duration
+            )
             if (result == SnackbarResult.ActionPerformed) onRetry()
         }
     }

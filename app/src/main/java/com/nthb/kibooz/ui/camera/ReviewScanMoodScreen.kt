@@ -6,6 +6,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -49,6 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -89,7 +93,7 @@ internal data class ReviewSummary(
 )
 
 /** Warna satu mood dan teks chip-nya. Label mengikuti [REVIEW_MOOD_LABELS]. */
-private data class MoodStyle(
+internal data class MoodStyle(
     val label: String,
     val fill: Color,
     val stroke: Color,
@@ -98,7 +102,7 @@ private data class MoodStyle(
     @StringRes val pickRes: Int
 )
 
-private val MoodStyles = listOf(
+internal val MoodStyles = listOf(
     MoodStyle("SENANG", Color(0xFFFFF9C4), Color(0xFFFFA000), Color(0xFF7A4F01), R.string.review_hitung_senang, R.string.review_pilih_senang),
     MoodStyle("KALEM", Color(0xFFE8F5E9), Color(0xFF4CAF50), Color(0xFF2E7D32), R.string.review_hitung_kalem, R.string.review_pilih_kalem),
     MoodStyle("SEDIH", Color(0xFFE3F2FD), Color(0xFF2196F3), Color(0xFF1565C0), R.string.review_hitung_sedih, R.string.review_pilih_sedih),
@@ -130,7 +134,7 @@ internal fun ReviewScanMoodScreen(
     var barHeightPx by remember { mutableStateOf(0) }
     val barHeight = with(LocalDensity.current) { barHeightPx.toDp() }
 
-    Box(Modifier.fillMaxSize().background(ScreenBackground)) {
+    Box(Modifier.fillMaxSize().background(ScreenBackground).imePadding()) {
         Column(Modifier.fillMaxSize()) {
             Header(date, onBack, onAddStudent)
             LazyColumn(
@@ -394,12 +398,14 @@ private fun StudentCard(
             fontWeight = FontWeight.Bold
         )
 
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-            MoodStyles.forEachIndexed { index, style ->
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp).selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            MoodStyles.forEach { style ->
                 MoodChoice(
                     style = style,
                     selected = style.label == mood,
-                    lastInRow = index == MoodStyles.lastIndex,
                     modifier = Modifier.weight(1f)
                 ) {
                     if (student.currentMood != style.label) {
@@ -437,7 +443,6 @@ private fun DetectionBadge(student: ScannedStudentMood) {
 private fun MoodChoice(
     style: MoodStyle,
     selected: Boolean,
-    lastInRow: Boolean,
     modifier: Modifier,
     onClick: () -> Unit
 ) {
@@ -446,12 +451,11 @@ private fun MoodChoice(
     val strokeWidth = if (selected) 1.5.dp else 1.dp
     Box(
         modifier = modifier
-            .padding(end = if (lastInRow) 0.dp else 4.dp)
             .height(48.dp)
             .background(fill, ChipShape)
             .border(strokeWidth, stroke, ChipShape)
             .clip(ChipShape)
-            .clickable(role = Role.RadioButton, onClick = onClick),
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -486,11 +490,12 @@ private fun TeacherNotes(student: ScannedStudentMood) {
     BasicTextField(
         value = notes,
         onValueChange = {
-            if (it.length <= MAX_NOTES_LENGTH) {
-                notes = it
-                student.teacherNotes = it
-            }
+            // Tempelan yang melewati batas dipotong sampai batas, seperti InputFilter.LengthFilter
+            val limited = it.take(MAX_NOTES_LENGTH)
+            notes = limited
+            student.teacherNotes = limited
         },
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 12.dp)
@@ -549,7 +554,7 @@ private fun BottomBar(
             modifier = Modifier.weight(1f).height(50.dp),
             shape = RoundedCornerShape(25.dp),
             border = BorderStroke(1.5.dp, purple),
-            contentPadding = PaddingValues(horizontal = 8.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = purple)
         ) {
             Text(stringResource(R.string.review_scan_ulang), fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -559,7 +564,7 @@ private fun BottomBar(
             modifier = Modifier.weight(1.8f).height(50.dp),
             enabled = canSave,
             shape = RoundedCornerShape(25.dp),
-            contentPadding = PaddingValues(horizontal = 8.dp),
+            contentPadding = PaddingValues(horizontal = 24.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = purple,
                 contentColor = Color.White,
