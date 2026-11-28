@@ -462,7 +462,7 @@ class ForumDiskusiActivity : AppCompatActivity() {
         const val DEFAULT_TIME_LABEL = "09:00"
         const val LOADING_FORUM_TEXT = "Memuat diskusi..."
         const val FAILED_FORUM_TEXT = "Gagal memuat diskusi. Ketuk tab mapel di atas untuk mencoba lagi."
-        const val SERVER_LEGACY_NOTICE = "Pesan terkirim, tetapi server belum mendukung forum per mapel sehingga belum tampil di tab ini."
+        const val SERVER_LEGACY_NOTICE = "Pesan terkirim, tetapi forum per mapel belum tersedia sehingga pesan belum tampil di tab mapel mana pun."
     }
 }
 
