@@ -23,7 +23,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -165,13 +164,12 @@ private fun BottomControls(display: MoodScanDisplay, enabled: Boolean, onReview:
             .padding(start = 24.dp, top = 20.dp, end = 24.dp, bottom = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        // Teks selebar isinya dan berada di tengah, jadi baris yang terlipat tetap rata kiri seperti TextView di layar XML
         Text(
             text = status,
-            modifier = Modifier.fillMaxWidth(),
             color = colorResource(R.color.kibooz_text_dark),
             fontSize = 15.sp,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center
+            fontWeight = FontWeight.Bold
         )
         ScanButton(
             text = reviewLabel,
