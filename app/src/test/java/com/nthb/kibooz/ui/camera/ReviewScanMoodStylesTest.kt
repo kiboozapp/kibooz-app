@@ -12,21 +12,26 @@ class ReviewScanMoodStylesTest {
 
     @Test
     fun `notes within the limit are taken as typed`() {
-        assertEquals("abcd", limitedNotes("abc", "abcd", 5))
+        assertEquals("$SHORT!", limitedNotes(SHORT, "$SHORT!", FULL.length + 1))
     }
 
     @Test
     fun `a paste past the limit is cut to the free room and keeps the old text`() {
-        assertEquals("abcdeXY", limitedNotes("abcde", "abcdeXYZ", 7))
+        assertEquals("${FULL}XY", limitedNotes(FULL, "${FULL}XYZ", FULL.length + 2))
     }
 
     @Test
     fun `an insertion at the start of a full note is cut and the end stays`() {
-        assertEquals("abcde", limitedNotes("abcde", "XYabcde", 5))
+        assertEquals(FULL, limitedNotes(FULL, "XY$FULL", FULL.length))
     }
 
     @Test
     fun `an insertion in the middle only takes the free room`() {
-        assertEquals("abXcd", limitedNotes("abcd", "abXYZcd", 5))
+        assertEquals("abXcd", limitedNotes(SHORT, "abXYZcd", FULL.length))
+    }
+
+    private companion object {
+        const val FULL = "abcde"
+        const val SHORT = "abcd"
     }
 }
