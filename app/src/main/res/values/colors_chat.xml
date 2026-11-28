@@ -12,4 +12,7 @@
     <color name="chat_entry_subtitle">#4B5563</color>
     <!-- Garis kotak tulis, rasio kontras 3,9:1 terhadap putih -->
     <color name="chat_input_stroke">#7C8196</color>
+    <!-- Garis kartu baris pesan dan garis tombol filter kelas -->
+    <color name="chat_card_border">#E8E4F8</color>
+    <color name="chat_filter_border">#DDD0F9</color>
 </resources>
