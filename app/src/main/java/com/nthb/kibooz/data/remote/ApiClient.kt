@@ -35,7 +35,7 @@ class ApiClient(
         .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .writeTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
         // Interseptor tiruan pengembang hanya ada di build debug. Build rilis tidak membawanya
-        .apply { DevBypass.interceptor(tokenProvider)?.let { addInterceptor(it) } }
+        .let { DevBypass.addTo(it, tokenProvider) }
         .addInterceptor(AuthTokenInterceptor(tokenProvider, baseUrl.toHttpUrl()))
         .apply { authenticator?.let { authenticator(it) } }
         .addInterceptor(HttpLoggingInterceptor().apply {
