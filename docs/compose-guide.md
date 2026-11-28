@@ -36,6 +36,7 @@ Panduan ini untuk siapa pun yang memindahkan layar XML ke Compose. Aturan singka
 | `AvatarImage` | `ui/components` | Foto bulat lewat `AvatarLoader`, jadi cache dan `evict` tetap berlaku. Naikkan parameter `version` saat berkas di URL yang sama berganti |
 | `AuthSheet` | `ui/auth` | Latar ungu dengan logo dan lembar putih yang bisa digulir, dipakai layar masuk dan daftar |
 | `KiboozGuruScaffold` dan `GuruTab` | `ui/components` | Kerangka portal Guru dengan bilah bawah dan tombol scan mood |
+| `ClassSwitcherCard` | `ui/components` | Kartu kelas aktif Guru dengan pil "Ganti kelas". Pemanggil memilih labelnya dan membuka pemilih kelas |
 | `KiboozWaliScaffold` dan `WaliTab` | `ui/components` | Kerangka portal Wali dengan bilah bawah dan tombol scan sampah |
 | `ProfileHeader`, `ProfileDetailButton`, `ProfileMenuCard` | `ui/profile` | Kepala, tombol detail dan kartu menu yang dipakai profil Guru dan Wali |
 

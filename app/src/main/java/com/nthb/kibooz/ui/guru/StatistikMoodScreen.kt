@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
@@ -309,7 +310,7 @@ private fun SearchField(query: String, onQuery: (String) -> Unit) {
             textStyle = textStyle,
             singleLine = true,
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             decorationBox = { innerField ->
                 Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
                     if (query.isEmpty()) Text(hint, color = muted, style = textStyle)
@@ -331,7 +332,11 @@ private fun StudentTableCard(table: StudentTable) {
     ) {
         TableHeader()
         when (table) {
-            is StudentTable.Rows -> table.students.forEachIndexed { index, student -> StudentRow(index + 1, student) }
+            is StudentTable.Rows -> {
+                // Satu gambar untuk semua baris, supaya tiap baris tidak mengurai berkas yang sama sendiri
+                val avatar = painterResource(R.drawable.img_avatar_siswa)
+                table.students.forEachIndexed { index, student -> StudentRow(index + 1, student, avatar) }
+            }
             is StudentTable.Empty -> EmptyRow(table.message)
             StudentTable.Hidden -> Unit
         }
@@ -368,7 +373,7 @@ private fun HeaderCell(@StringRes text: Int, modifier: Modifier, align: TextAlig
 }
 
 @Composable
-private fun StudentRow(number: Int, student: ClassStudent) {
+private fun StudentRow(number: Int, student: ClassStudent, avatar: Painter) {
     val mood = student.todayMood?.let { "${it.emoji()} ${it.displayName()}" } ?: stringResource(R.string.mood_belum_dicatat)
     Column {
         Row(
@@ -377,7 +382,7 @@ private fun StudentRow(number: Int, student: ClassStudent) {
         ) {
             RowText(number.toString(), Modifier.width(32.dp))
             Image(
-                painter = painterResource(R.drawable.img_avatar_siswa),
+                painter = avatar,
                 contentDescription = null,
                 modifier = Modifier.size(32.dp).clip(CircleShape),
                 contentScale = ContentScale.Crop
