@@ -1,20 +1,20 @@
-package com.nthb.kibooz.ui.wali
+package com.nthb.kibooz.ui.components
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class RuangKelasWaliSubjectsTest {
+class LearningSubjectsTest {
 
     @Test
     fun `an empty query shows every subject`() {
-        assertEquals(WaliSubjects, WaliSubjects.filter { subjectMatches("", it.keywords) })
+        assertEquals(LearningSubjects, LearningSubjects.filter { subjectMatches("", it.keywords) })
     }
 
     @Test
     fun `a single word finds the subject that lists it`() {
-        val found = WaliSubjects.filter { subjectMatches("origami", it.keywords) }
+        val found = LearningSubjects.filter { subjectMatches("origami", it.keywords) }
 
         assertEquals(listOf("MOT-A1"), found.map { it.code })
     }
@@ -27,12 +27,12 @@ class RuangKelasWaliSubjectsTest {
 
     @Test
     fun `a query that nothing lists finds no subject`() {
-        assertTrue(WaliSubjects.none { subjectMatches("xyz", it.keywords) })
+        assertTrue(LearningSubjects.none { subjectMatches("xyz", it.keywords) })
     }
 
     @Test
     fun `every subject has its own code`() {
-        assertEquals(WaliSubjects.size, WaliSubjects.map { it.code }.toSet().size)
+        assertEquals(LearningSubjects.size, LearningSubjects.map { it.code }.toSet().size)
     }
 
     private companion object {
