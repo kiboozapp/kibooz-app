@@ -7,6 +7,7 @@ import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
+import okhttp3.Request
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -21,13 +22,20 @@ class DevBypassInterceptorForumTest {
     @get:Rule
     val timeout: Timeout = Timeout(30, TimeUnit.SECONDS)
 
+    private fun bypassClient(): OkHttpClient = OkHttpClient.Builder()
+        .addInterceptor(DevBypassInterceptor(object : TokenProvider {
+            override fun accessToken(): String = "mock-bypass-token"
+        }))
+        .build()
+
+    private fun mockBody(client: OkHttpClient, path: String): String =
+        client.newCall(Request.Builder().url("https://kibooz.invalid/api/v1/$path").build()).execute().use {
+            it.body?.string().orEmpty()
+        }
+
     private fun createBypassRepository(): ForumRepository {
         val moshi = Moshi.Builder().addLast(KotlinJsonAdapterFactory()).build()
-        val client = OkHttpClient.Builder()
-            .addInterceptor(DevBypassInterceptor(object : TokenProvider {
-                override fun accessToken(): String = "mock-bypass-token"
-            }))
-            .build()
+        val client = bypassClient()
         val api = Retrofit.Builder()
             .baseUrl("https://kibooz.invalid/api/v1/")
             .client(client)
@@ -68,5 +76,14 @@ class DevBypassInterceptorForumTest {
 
         val otherClassLogika = repo.threads("cls-2", subjectCode = logikaCode)
         assertEquals(0, (otherClassLogika as ApiResult.Success).data.total)
+    }
+
+    @Test
+    fun `mock wali history and move request routes are not taken by the child detail route`() {
+        val client = bypassClient()
+        val history = mockBody(client, "wali/children/child-1/history")
+        assertTrue(history.contains("\"limit\": 30"))
+        val moveRequests = mockBody(client, "wali/children/child-1/move-requests")
+        assertTrue(moveRequests.contains("move-req-demo-1"))
     }
 }

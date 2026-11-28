@@ -167,9 +167,13 @@ class DevBypassInterceptor(
             handleMockRemoveStudent(path)
         path.contains("/$SEGMENT_STUDENTS") -> mockStudentsListJson()
         path.endsWith("/wali/children") -> mockWaliChildrenJson()
-        path.contains("/wali/child") -> mockWaliChildDetailJson()
+        path.contains("/wali/child") && !isWaliChildSubRoute(path) -> mockWaliChildDetailJson()
         else -> null
     }
+
+    // Riwayat dan permintaan pindah juga berada di bawah wali/children, dan dijawab oleh penangannya sendiri
+    private fun isWaliChildSubRoute(path: String): Boolean =
+        path.contains("/history") || path.contains("/move-requests")
 
     private fun handleMockClassroomContent(
         path: String,
