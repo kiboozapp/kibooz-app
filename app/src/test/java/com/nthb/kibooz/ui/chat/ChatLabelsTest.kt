@@ -186,4 +186,18 @@ class ChatLabelsTest {
     fun `a paste into the middle is cut from its own end`() {
         assertEquals("ab123cd", limitedMessage("abcd", "ab12345cd", 7))
     }
+
+    @Test
+    fun `a pasted emoji that does not fully fit is dropped whole`() {
+        val old = "a".repeat(9)
+
+        assertEquals(old, limitedMessage(old, old + "\uD83D\uDE00", 10))
+    }
+
+    @Test
+    fun `a pasted emoji that fits is kept whole`() {
+        val old = "a".repeat(8)
+
+        assertEquals(old + "\uD83D\uDE00", limitedMessage(old, old + "\uD83D\uDE00", 10))
+    }
 }

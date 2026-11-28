@@ -124,5 +124,8 @@ fun limitedMessage(old: String, new: String, max: Int): String {
 
     val insertedEnd = new.length - suffix
     val cut = minOf(new.length - max, insertedEnd - prefix)
-    return new.removeRange(insertedEnd - cut, insertedEnd).take(max)
+    var keepEnd = insertedEnd - cut
+    // Pasangan pengganti (misalnya emoji) tidak boleh terbelah, jadi separuh yang tersisa ikut dibuang
+    if (cut > 0 && keepEnd > prefix && new[keepEnd - 1].isHighSurrogate()) keepEnd--
+    return (new.substring(0, keepEnd) + new.substring(insertedEnd)).take(max)
 }
