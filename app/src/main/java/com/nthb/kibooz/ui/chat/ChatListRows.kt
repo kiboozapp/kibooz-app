@@ -6,7 +6,7 @@ import com.nthb.kibooz.data.remote.ChatContact
 import com.nthb.kibooz.data.remote.ChatConversation
 import com.nthb.kibooz.data.remote.ServiceOutage
 
-/** Satu baris di layar daftar pesan. [key] membedakan baris untuk DiffUtil. */
+/** Satu baris di layar daftar pesan. [key] membedakan baris, dan dipakai sebagai kunci item LazyColumn. */
 sealed interface ChatListRow {
     val key: String
 }

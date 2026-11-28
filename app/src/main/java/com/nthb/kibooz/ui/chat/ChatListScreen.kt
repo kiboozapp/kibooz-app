@@ -48,6 +48,7 @@ import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -124,7 +125,8 @@ internal fun ChatListScreen(
             }
             Tabs(state.tab, actions.onTab)
             TopProgress(visible = (section.loading && section.hasData) || state.opening != null)
-            section.outage?.let { outage ->
+            // Kartu baru tampil bersama hitung mundurnya, supaya tidak ada bingkai dengan teks tanpa detik
+            section.outage?.takeIf { outageSecondsLeft != null }?.let { outage ->
                 ConnectionStatusCard(
                     kind = outage.kind,
                     onRetry = actions.onRefresh,
@@ -329,6 +331,7 @@ private fun ClassFilter(row: SectionRow, onSelect: (String?) -> Unit) {
     Box(Modifier.padding(start = 8.dp)) {
         Box(
             modifier = Modifier
+                .heightIn(min = 48.dp)
                 .clip(shape)
                 .background(colorResource(R.color.kibooz_lavender_light))
                 .border(1.dp, colorResource(R.color.chat_filter_border), shape)
@@ -338,7 +341,7 @@ private fun ClassFilter(row: SectionRow, onSelect: (String?) -> Unit) {
         ) {
             Text(
                 text = "$selectedName ▾",
-                modifier = Modifier.widthIn(max = 180.dp).heightIn(min = 48.dp).padding(horizontal = 12.dp),
+                modifier = Modifier.widthIn(max = 180.dp).padding(horizontal = 12.dp).clearAndSetSemantics {},
                 color = colorResource(R.color.kibooz_primary_purple),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
@@ -512,6 +515,7 @@ private fun UnreadBadge(count: Int) {
     ) {
         Text(
             text = if (count > MAX_BADGE) "$MAX_BADGE+" else count.toString(),
+            modifier = Modifier.clearAndSetSemantics {},
             color = Color.White,
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold
