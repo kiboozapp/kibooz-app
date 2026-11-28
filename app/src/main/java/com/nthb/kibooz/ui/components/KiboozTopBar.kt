@@ -23,19 +23,21 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nthb.kibooz.R
 
 /**
- * Bilah atas ungu dengan tombol kembali, sama dengan `bg_topbar_purple_gradient` setinggi 64dp.
- * [actions] ditaruh di ujung kanan, dan tiap tombolnya memakai area sentuh 48dp dengan ikon 24dp.
+ * Bilah atas ungu dengan tombol kembali, sama dengan `bg_topbar_purple_gradient` setinggi 64dp, atau [height] bila
+ * layar XML-nya lebih tinggi. [actions] ditaruh di ujung kanan, dan tiap tombolnya memakai area sentuh 48dp dengan ikon 24dp.
  */
 @Composable
 fun KiboozTopBar(
     title: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    height: Dp = 64.dp,
     actions: (@Composable RowScope.() -> Unit)? = null
 ) {
     val gradient = Brush.horizontalGradient(
@@ -46,7 +48,7 @@ fun KiboozTopBar(
             .fillMaxWidth()
             .background(gradient)
             .statusBarsPadding()
-            .height(64.dp)
+            .height(height)
             // 9dp ditambah area sentuh 48dp menaruh ikon 26dp di jarak 20dp seperti layar XML.
             // Di ujung kanan, 8dp ditambah area sentuh 48dp menaruh ikon 24dp di jarak 20dp
             .padding(start = 9.dp, end = if (actions == null) 20.dp else 8.dp),

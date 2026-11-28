@@ -3,22 +3,26 @@ package com.nthb.kibooz.ui.chat
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.widget.TextView
+import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
-import androidx.core.view.isVisible
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.recyclerview.widget.LinearLayoutManager
-import com.google.android.material.snackbar.Snackbar
 import com.nthb.kibooz.R
 import com.nthb.kibooz.appContainer
 import com.nthb.kibooz.data.remote.ServiceOutage
 import com.nthb.kibooz.data.session.Role
-import com.nthb.kibooz.databinding.ActivityChatListBinding
-import com.nthb.kibooz.util.InsetsUtil
+import com.nthb.kibooz.ui.components.SNACKBAR_LONG_MILLIS
+import com.nthb.kibooz.ui.components.showTimed
+import com.nthb.kibooz.ui.theme.KiboozTheme
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -32,9 +36,6 @@ import kotlinx.coroutines.launch
  */
 class ChatListActivity : AppCompatActivity() {
 
-    private val binding by lazy { ActivityChatListBinding.inflate(layoutInflater) }
-    private lateinit var adapter: ChatListAdapter
-
     private val session get() = appContainer.authRepository.session.value
     private val role: Role? get() = session?.user?.role
 
@@ -45,28 +46,45 @@ class ChatListActivity : AppCompatActivity() {
     // Galat muat ulang yang sudah dijelaskan, supaya pesannya tidak muncul lagi di setiap perubahan state
     private var announcedError: Int? = null
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContentView(binding.root)
+    // Detik sampai percobaan otomatis berikutnya, null saat tidak ada gangguan
+    private var outageSecondsLeft by mutableStateOf<Int?>(null)
 
-        InsetsUtil.applySystemBarInsets(root = binding.root, headerView = binding.clTopBar)
+    private val snackbarHostState = SnackbarHostState()
+    private var snackbarJob: Job? = null
 
-        adapter = ChatListAdapter(
-            avatarLoader = appContainer.avatarLoader,
-            ownUserId = session?.user?.id.orEmpty(),
+    private val actions by lazy {
+        ChatListActions(
+            onBack = ::finish,
+            onRefresh = viewModel::refresh,
+            onTab = viewModel::selectTab,
             onConversation = viewModel::openConversation,
             onContact = viewModel::openContact,
             onClass = viewModel::openClass,
-            onSelectContactClass = viewModel::selectContactClass
+            onSelectClass = viewModel::selectContactClass
         )
-        binding.rvList.layoutManager = LinearLayoutManager(this)
-        binding.rvList.adapter = adapter
+    }
 
-        setupListeners()
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        setContent {
+            KiboozTheme {
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                ChatListScreen(
+                    state = state,
+                    role = role,
+                    ownUserId = session?.user?.id.orEmpty(),
+                    avatarLoader = appContainer.avatarLoader,
+                    outageSecondsLeft = outageSecondsLeft,
+                    snackbarHostState = snackbarHostState,
+                    actions = actions
+                )
+            }
+        }
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                launch { viewModel.state.collect(::render) }
+                launch { viewModel.state.collect(::handleState) }
                 launch { viewModel.state.map { activeOutage(it) }.distinctUntilChanged().collectLatest(::runOutageCountdown) }
                 launch {
                     // onResume sudah memuat ulang saat layar tampil, jadi tidak ada tick awal
@@ -85,20 +103,7 @@ class ChatListActivity : AppCompatActivity() {
         viewModel.refreshQuietly()
     }
 
-    private fun setupListeners() {
-        binding.ivBack.setOnClickListener { finish() }
-        binding.ivRefresh.setOnClickListener { viewModel.refresh() }
-        binding.tabPercakapan.setOnClickListener { viewModel.selectTab(ChatListTab.CONVERSATIONS) }
-        binding.tabBaru.setOnClickListener { viewModel.selectTab(ChatListTab.NEW) }
-        binding.btnCobaLagi.setOnClickListener { viewModel.refresh() }
-        binding.connectionStatus.onRetry = { viewModel.refresh() }
-        binding.btnMulai.setOnClickListener { viewModel.selectTab(ChatListTab.NEW) }
-    }
-
-    private fun activeOutage(state: ChatListState): ServiceOutage? = when (state.tab) {
-        ChatListTab.CONVERSATIONS -> state.conversations.outage
-        ChatListTab.NEW -> state.starters?.outage
-    }
+    private fun activeOutage(state: ChatListState): ServiceOutage? = chatSectionView(state).outage
 
     /**
      * Hitung mundur sampai percobaan otomatis berikutnya saat server tidak terjangkau (FE-12). Berhenti sendiri
@@ -106,65 +111,31 @@ class ChatListActivity : AppCompatActivity() {
      */
     private suspend fun runOutageCountdown(outage: ServiceOutage?) {
         if (outage == null) {
-            binding.connectionStatus.hide()
+            outageSecondsLeft = null
             return
         }
 
         for (secondsLeft in outage.waitSeconds downTo 1) {
-            binding.connectionStatus.show(outage.kind, secondsLeft.toInt())
+            outageSecondsLeft = secondsLeft.toInt()
             delay(1_000)
         }
         viewModel.retryAfterOutage()
     }
 
-    private fun render(state: ChatListState) {
-        val onConversations = state.tab == ChatListTab.CONVERSATIONS
-        styleTab(binding.tabPercakapan, selected = onConversations)
-        styleTab(binding.tabBaru, selected = !onConversations)
-
-        val loading: Boolean
-        val hasData: Boolean
-        val empty: Boolean
-        val error: Int?
-        val outage: ServiceOutage?
-        if (onConversations) {
-            val section = state.conversations
-            loading = section.loading
-            hasData = section.data != null
-            empty = section.data?.isEmpty() == true
-            error = section.error
-            outage = section.outage
-        } else {
-            val section = state.starters
-            val starters = section?.data
-            loading = section?.loading ?: true
-            hasData = starters != null
-            empty = starters != null && starters.contacts.isEmpty() && starters.classes.isEmpty()
-            error = section?.error
-            outage = section?.outage
-        }
-
-        binding.progressTop.isVisible = (loading && hasData) || state.opening != null
-        binding.llMemuat.isVisible = !hasData && loading && outage == null
-        val failed = !hasData && !loading && error != null && outage == null
-        binding.llGagal.isVisible = failed
-        if (failed && error != null) binding.tvGagalPesan.setText(error)
-
-        binding.llKosong.isVisible = hasData && empty
-        if (hasData && empty) renderEmpty(onConversations)
-        binding.rvList.isVisible = hasData && !empty
-        adapter.submitList(buildChatListRows(state))
+    private fun handleState(state: ChatListState) {
+        val section = chatSectionView(state)
 
         // Muat ulang yang gagal saat daftar lama masih tampil dijelaskan lewat pesan singkat, bukan layar penuh
+        val error = section.error
         if (error == null) {
             announcedError = null
-        } else if (hasData && outage == null && error != announcedError) {
+        } else if (section.hasData && section.outage == null && error != announcedError) {
             announcedError = error
-            Snackbar.make(binding.root, error, Snackbar.LENGTH_LONG).setAction(R.string.coba_lagi) { viewModel.refresh() }.show()
+            showSnackbar(getString(error), getString(R.string.coba_lagi)) { viewModel.refresh() }
         }
 
         state.notice?.let {
-            Snackbar.make(binding.root, it, Snackbar.LENGTH_LONG).show()
+            showSnackbar(getString(it))
             viewModel.noticeShown()
         }
 
@@ -174,28 +145,12 @@ class ChatListActivity : AppCompatActivity() {
         }
     }
 
-    private fun renderEmpty(onConversations: Boolean) {
-        if (onConversations) {
-            binding.tvKosongJudul.setText(R.string.chat_kosong_judul)
-            binding.tvKosongIsi.setText(R.string.chat_kosong_isi)
-            binding.btnMulai.isVisible = true
-        } else {
-            binding.tvKosongJudul.setText(R.string.chat_baru_kosong_judul)
-            binding.tvKosongIsi.setText(
-                if (role == Role.GURU) R.string.chat_baru_kosong_guru else R.string.chat_baru_kosong_wali
-            )
-            binding.btnMulai.isVisible = false
-        }
-    }
-
-    private fun styleTab(tab: TextView, selected: Boolean) {
-        tab.isSelected = selected
-        if (selected) {
-            tab.setBackgroundResource(R.drawable.bg_chat_tab_active)
-            tab.setTextColor(ContextCompat.getColor(this, R.color.kibooz_white))
-        } else {
-            tab.setBackgroundResource(R.drawable.bg_chat_tab_idle)
-            tab.setTextColor(ContextCompat.getColor(this, R.color.chat_tab_idle_text))
+    /** Pesan baru menggantikan yang sedang tampil, dan hilang sendiri seperti Snackbar Material. */
+    private fun showSnackbar(message: String, actionLabel: String? = null, onAction: () -> Unit = {}) {
+        snackbarJob?.cancel()
+        snackbarJob = lifecycleScope.launch {
+            val result = snackbarHostState.showTimed(this@ChatListActivity, message, SNACKBAR_LONG_MILLIS, actionLabel)
+            if (result == SnackbarResult.ActionPerformed) onAction()
         }
     }
 

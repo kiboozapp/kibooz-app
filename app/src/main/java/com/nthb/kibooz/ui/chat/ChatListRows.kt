@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import com.nthb.kibooz.R
 import com.nthb.kibooz.data.remote.ChatContact
 import com.nthb.kibooz.data.remote.ChatConversation
+import com.nthb.kibooz.data.remote.ServiceOutage
 
 /** Satu baris di layar daftar pesan. [key] membedakan baris untuk DiffUtil. */
 sealed interface ChatListRow {
@@ -91,5 +92,44 @@ fun buildChatListRows(state: ChatListState): List<ChatListRow> = when (state.tab
             }
         }
         rows
+    }
+}
+
+/** Keadaan bagian yang sedang tampil, yaitu percakapan atau "Mulai baru". Fungsi murni agar bisa diuji. */
+data class ChatSectionView(
+    val loading: Boolean,
+    val hasData: Boolean,
+    val empty: Boolean,
+    @StringRes val error: Int?,
+    val outage: ServiceOutage?
+) {
+    /** Layar memuat penuh, hanya saat belum ada data lama untuk ditampilkan. */
+    val showLoading: Boolean get() = !hasData && loading && outage == null
+
+    /** Layar gagal penuh, hanya saat belum ada data lama dan tidak ada gangguan server. */
+    val showFailed: Boolean get() = !hasData && !loading && error != null && outage == null
+}
+
+fun chatSectionView(state: ChatListState): ChatSectionView = when (state.tab) {
+    ChatListTab.CONVERSATIONS -> {
+        val section = state.conversations
+        ChatSectionView(
+            loading = section.loading,
+            hasData = section.data != null,
+            empty = section.data?.isEmpty() == true,
+            error = section.error,
+            outage = section.outage
+        )
+    }
+    ChatListTab.NEW -> {
+        val section = state.starters
+        val starters = section?.data
+        ChatSectionView(
+            loading = section?.loading ?: true,
+            hasData = starters != null,
+            empty = starters != null && starters.contacts.isEmpty() && starters.classes.isEmpty(),
+            error = section?.error,
+            outage = section?.outage
+        )
     }
 }
