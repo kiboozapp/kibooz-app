@@ -42,6 +42,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Ruang kelas Guru. Daftar kelas dan jumlah anaknya dari server, kode kelas dengan tombol salin, dan aksi kelas
@@ -90,15 +91,8 @@ class RuangKelasGuruActivity : AppCompatActivity() {
                     snackbarHostState = snackbarHostState,
                     moveRefresh = moveRefresh,
                     loadMoveCount = ::loadMoveCount,
-                    actions = RuangKelasGuruActions(
-                        onBack = ::finish,
-                        onAdd = ::showAddDialog,
-                        onRetry = { viewModel.load() },
-                        onQuery = viewModel::setQuery,
-                        onTab = ::openTab,
-                        onScan = { startActivity(Intent(this, CameraScanMoodActivity::class.java)) }
-                    ),
-                    cardActions = cardActions()
+                    actions = screenActions,
+                    cardActions = cardActions
                 )
             }
         }
@@ -142,12 +136,26 @@ class RuangKelasGuruActivity : AppCompatActivity() {
     private suspend fun loadMoveCount(classId: String): Int? =
         (appContainer.moveRequestRepository.classMoveRequests(classId) as? ApiResult.Success)?.data?.size
 
-    private fun cardActions() = ClassCardActions(
+    // Dibuat sekali, supaya kartu tidak digambar ulang setiap detik hitung mundur atau setiap ketikan di kolom cari
+    private val screenActions by lazy {
+        RuangKelasGuruActions(
+            onBack = ::finish,
+            onAdd = ::showAddDialog,
+            onRetry = { viewModel.load() },
+            onQuery = viewModel::setQuery,
+            onTab = ::openTab,
+            onScan = { startActivity(Intent(this, CameraScanMoodActivity::class.java)) }
+        )
+    }
+
+    private val cardActions by lazy { createCardActions() }
+
+    private fun createCardActions() = ClassCardActions(
         onOpen = ::openDetailKelas,
         onMoveRequests = { moveRequestsLauncher.launch(PermintaanPindahKelasActivity.intent(this, it.id, it.name)) },
         onCopyCode = { copyJoinCode(it.joinCode) },
         onNewCode = { item ->
-            val name = ClassNames.stemOrFallback(item.name, "ini")
+            val name = ClassNames.stemOrFallback(item.name, FALLBACK_CLASS_NAME)
             confirm(
                 R.string.kelola_konfirmasi_kode_judul,
                 getString(R.string.kelola_konfirmasi_kode_isi, name),
@@ -155,7 +163,7 @@ class RuangKelasGuruActivity : AppCompatActivity() {
             ) { viewModel.rotateJoinCode(item.id) }
         },
         onToggleJoin = { item ->
-            val name = ClassNames.stemOrFallback(item.name, "ini")
+            val name = ClassNames.stemOrFallback(item.name, FALLBACK_CLASS_NAME)
             val closing = item.joinOpen
             confirm(
                 if (closing) R.string.kelola_konfirmasi_tutup_judul else R.string.kelola_konfirmasi_buka_judul,
@@ -164,7 +172,7 @@ class RuangKelasGuruActivity : AppCompatActivity() {
             ) { viewModel.setJoining(item.id, open = !closing) }
         },
         onArchive = { item ->
-            val name = ClassNames.stemOrFallback(item.name, "ini")
+            val name = ClassNames.stemOrFallback(item.name, FALLBACK_CLASS_NAME)
             confirm(
                 R.string.kelola_konfirmasi_arsip_judul,
                 getString(R.string.kelola_konfirmasi_arsip_isi, name),
@@ -172,7 +180,7 @@ class RuangKelasGuruActivity : AppCompatActivity() {
             ) { viewModel.archive(item.id) }
         },
         onRestore = { item ->
-            val name = ClassNames.stemOrFallback(item.name, "ini")
+            val name = ClassNames.stemOrFallback(item.name, FALLBACK_CLASS_NAME)
             confirm(
                 R.string.kelola_konfirmasi_pulihkan_judul,
                 getString(R.string.kelola_konfirmasi_pulihkan_isi, name),
@@ -213,7 +221,7 @@ class RuangKelasGuruActivity : AppCompatActivity() {
     private fun renderNotice(notice: KelolaNotice) {
         val args = if (notice.args.isNotEmpty() && notice.res in classNameNoticeResources) {
             notice.args.mapIndexed { index, value ->
-                if (index == 0) ClassNames.stemOrFallback(value, "ini") else value
+                if (index == 0) ClassNames.stemOrFallback(value, FALLBACK_CLASS_NAME) else value
             }
         } else {
             notice.args
@@ -223,7 +231,7 @@ class RuangKelasGuruActivity : AppCompatActivity() {
             1 -> getString(notice.res, args[0])
             else -> getString(notice.res, args[0], args[1])
         }
-        showSnackbar(message, SnackbarDuration.Long)
+        showSnackbar(message, NOTICE_MILLIS)
         viewModel.noticeShown()
     }
 
@@ -235,19 +243,26 @@ class RuangKelasGuruActivity : AppCompatActivity() {
         }
         if (!noData && state.outage == null && loadError != announcedLoadError) {
             announcedLoadError = loadError
-            showSnackbar(getString(loadError), SnackbarDuration.Long, getString(R.string.coba_lagi)) { viewModel.load() }
+            showSnackbar(getString(loadError), NOTICE_MILLIS, getString(R.string.coba_lagi)) { viewModel.load() }
         }
     }
 
+    /** Pesan tanpa tombol hilang sendiri setelah [millis]. Pesan dengan tombol memakai lama bawaan Material. */
     private fun showSnackbar(
         message: String,
-        duration: SnackbarDuration,
+        millis: Long,
         actionLabel: String? = null,
         onAction: () -> Unit = {}
     ) {
         snackbarJob?.cancel()
         snackbarJob = lifecycleScope.launch {
-            val result = snackbarHostState.showSnackbar(message = message, actionLabel = actionLabel, duration = duration)
+            val result = if (actionLabel == null) {
+                withTimeoutOrNull(millis) {
+                    snackbarHostState.showSnackbar(message = message, duration = SnackbarDuration.Indefinite)
+                }
+            } else {
+                snackbarHostState.showSnackbar(message = message, actionLabel = actionLabel, duration = SnackbarDuration.Long)
+            }
             if (result == SnackbarResult.ActionPerformed) onAction()
         }
     }
@@ -264,7 +279,7 @@ class RuangKelasGuruActivity : AppCompatActivity() {
     private fun copyJoinCode(code: String) {
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.kelola_kode_label), code))
-        showSnackbar(getString(R.string.kelola_kode_tersalin, code), SnackbarDuration.Short)
+        showSnackbar(getString(R.string.kelola_kode_tersalin, code), COPIED_MILLIS)
     }
 
     private fun openDetailKelas(item: ClassSummary) {
@@ -333,6 +348,12 @@ class RuangKelasGuruActivity : AppCompatActivity() {
     }
 
     private companion object {
+        const val FALLBACK_CLASS_NAME = "ini"
+
+        // Lama tampil notifikasi singkat, sama dengan Snackbar.LENGTH_LONG dan LENGTH_SHORT di layar lama
+        const val NOTICE_MILLIS = 2_750L
+        const val COPIED_MILLIS = 1_500L
+
         val classNameNoticeResources = setOf(
             R.string.kelola_hasil_dibuat,
             R.string.kelola_hasil_kode_baru,

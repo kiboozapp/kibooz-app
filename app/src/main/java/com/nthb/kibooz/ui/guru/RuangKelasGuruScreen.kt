@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,6 +37,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -50,7 +52,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -68,6 +69,14 @@ import com.nthb.kibooz.ui.components.KiboozGuruScaffold
 import com.nthb.kibooz.ui.components.outlinedCard
 import com.nthb.kibooz.ui.theme.KiboozTheme
 import com.nthb.kibooz.util.ClassNames
+
+/** Jarak samping tombol teks bawaan MaterialButton gaya teks di layar XML. */
+private val TEXT_BUTTON_PADDING = 12.dp
+
+/** Jarak samping tiga tombol aksi kelas di layar XML. */
+private val ACTION_BUTTON_PADDING = 4.dp
+
+private const val FALLBACK_CLASS_NAME = "ini"
 
 private val HeaderShape = RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp)
 private val ChipShape = RoundedCornerShape(12.dp)
@@ -203,7 +212,7 @@ private fun Body(
 
     Column(Modifier.fillMaxWidth().padding(top = 16.dp)) {
         state.active.forEach { item ->
-            ClassCard(item, state.busyClassId == item.id, moveRefresh, loadMoveCount, cardActions)
+            key(item.id) { ClassCard(item, state.busyClassId == item.id, moveRefresh, loadMoveCount, cardActions) }
         }
     }
     if (state.archived.isNotEmpty()) ArchivedSection(state, moveRefresh, loadMoveCount, cardActions)
@@ -294,13 +303,13 @@ private fun SearchField(query: String, onQuery: (String) -> Unit) {
                 text = it
                 onQuery(it)
             },
-            modifier = Modifier.weight(1f).padding(start = 10.dp).semantics { contentDescription = description },
+            modifier = Modifier.weight(1f).fillMaxHeight().padding(start = 10.dp).semantics { contentDescription = description },
             textStyle = textStyle,
             singleLine = true,
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             decorationBox = { field ->
-                Box(contentAlignment = Alignment.CenterStart) {
+                Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
                     if (text.isEmpty()) {
                         Text(stringResource(R.string.kelola_cari_hint), color = secondary, style = textStyle)
                     }
@@ -401,7 +410,7 @@ private fun ArchivedSection(
             fontSize = 13.sp
         )
         state.archived.forEach { item ->
-            ClassCard(item, state.busyClassId == item.id, moveRefresh, loadMoveCount, cardActions)
+            key(item.id) { ClassCard(item, state.busyClassId == item.id, moveRefresh, loadMoveCount, cardActions) }
         }
     }
 }
@@ -475,7 +484,7 @@ private fun StatusChip(item: ClassSummary) {
 
 @Composable
 private fun ArchivedAction(item: ClassSummary, busy: Boolean, onRestore: (ClassSummary) -> Unit) {
-    val name = ClassNames.stemOrFallback(item.name, "ini")
+    val name = ClassNames.stemOrFallback(item.name, FALLBACK_CLASS_NAME)
     val description = stringResource(R.string.kelola_aksi_pulihkan_cd, name)
     ClassTextButton(
         text = stringResource(R.string.kelola_aksi_pulihkan),
@@ -496,7 +505,7 @@ private fun ActiveContent(
     actions: ClassCardActions
 ) {
     val purple = colorResource(R.color.kibooz_primary_purple)
-    val name = ClassNames.stemOrFallback(item.name, "ini")
+    val name = ClassNames.stemOrFallback(item.name, FALLBACK_CLASS_NAME)
 
     CodeRow(item, actions.onCopyCode)
     MoveRequestsButton(item, moveRefresh, loadMoveCount, actions.onMoveRequests)
@@ -512,6 +521,7 @@ private fun ActiveContent(
             description = stringResource(R.string.kelola_aksi_kode_baru_cd, name),
             modifier = Modifier.weight(1f),
             fontSize = 12.sp,
+            horizontalPadding = ACTION_BUTTON_PADDING,
             onClick = { actions.onNewCode(item) }
         )
         ClassTextButton(
@@ -521,6 +531,7 @@ private fun ActiveContent(
             description = stringResource(toggleDescription, name),
             modifier = Modifier.weight(1f),
             fontSize = 12.sp,
+            horizontalPadding = ACTION_BUTTON_PADDING,
             onClick = { actions.onToggleJoin(item) }
         )
         ClassTextButton(
@@ -530,6 +541,7 @@ private fun ActiveContent(
             description = stringResource(R.string.kelola_aksi_arsip_cd, name),
             modifier = Modifier.weight(1f),
             fontSize = 12.sp,
+            horizontalPadding = ACTION_BUTTON_PADDING,
             onClick = { actions.onArchive(item) }
         )
     }
@@ -558,7 +570,7 @@ private fun CodeRow(item: ClassSummary, onCopy: (ClassSummary) -> Unit) {
             color = purple,
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
-            style = TextStyle(letterSpacing = 0.08.em)
+            letterSpacing = 0.08.em
         )
         ClassTextButton(
             text = stringResource(R.string.kelola_salin),
@@ -615,6 +627,7 @@ private fun ClassTextButton(
     description: String,
     modifier: Modifier = Modifier,
     fontSize: TextUnit = 13.sp,
+    horizontalPadding: Dp = TEXT_BUTTON_PADDING,
     onClick: () -> Unit
 ) {
     TextButton(
@@ -622,7 +635,7 @@ private fun ClassTextButton(
         modifier = modifier.heightIn(min = 48.dp).semantics { contentDescription = description },
         enabled = enabled,
         colors = ButtonDefaults.textButtonColors(contentColor = color, disabledContentColor = color),
-        contentPadding = PaddingValues(horizontal = 8.dp)
+        contentPadding = PaddingValues(horizontal = horizontalPadding)
     ) {
         Text(text, fontSize = fontSize, fontWeight = FontWeight.Bold, maxLines = 2, textAlign = TextAlign.Center)
     }
