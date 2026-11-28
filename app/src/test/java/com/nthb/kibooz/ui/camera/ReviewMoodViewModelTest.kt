@@ -125,6 +125,16 @@ class ReviewMoodViewModelTest {
     }
 
     @Test
+    fun `an expired session is an error and nothing counts as saved`() {
+        api.replies += failure(401, "AUTH_TOKEN_INVALID")
+
+        viewModel.save(classId, rows(2))
+
+        assertNull(viewModel.state.value.savedCount)
+        assertEquals(R.string.error_session_ended, viewModel.state.value.error)
+    }
+
+    @Test
     fun `a missing class is refused before any request`() {
         viewModel.save(null, rows(2))
 
