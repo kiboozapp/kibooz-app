@@ -544,7 +544,7 @@ private fun TeacherNotes(student: ScannedStudentMood) {
         textStyle = textStyle,
         singleLine = true,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-        decorationBox = { field ->
+        decorationBox = { innerField ->
             Box(contentAlignment = Alignment.CenterStart) {
                 if (field.text.isEmpty()) {
                     Text(
@@ -553,7 +553,7 @@ private fun TeacherNotes(student: ScannedStudentMood) {
                         style = textStyle
                     )
                 }
-                field()
+                innerField()
             }
         }
     )
