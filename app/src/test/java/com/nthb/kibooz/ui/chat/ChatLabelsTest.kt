@@ -191,13 +191,22 @@ class ChatLabelsTest {
     fun `a pasted emoji that does not fully fit is dropped whole`() {
         val old = "a".repeat(9)
 
-        assertEquals(old, limitedMessage(old, old + "\uD83D\uDE00", 10))
+        assertEquals(old, limitedMessage(old, old + GRIN, 10))
     }
 
     @Test
     fun `a pasted emoji that fits is kept whole`() {
         val old = "a".repeat(8)
 
-        assertEquals(old + "\uD83D\uDE00", limitedMessage(old, old + "\uD83D\uDE00", 10))
+        assertEquals(old + GRIN, limitedMessage(old, old + GRIN, 10))
+    }
+
+    @Test
+    fun `an emoji replaced by another emoji with the same low half is never split`() {
+        assertEquals("x", limitedMessage(LOCK, "x" + SICK, 2))
     }
 }
+
+private const val GRIN = "\uD83D\uDE00"
+private const val LOCK = "\uD83D\uDD12"
+private const val SICK = "\uD83E\uDD12"

@@ -122,6 +122,10 @@ fun limitedMessage(old: String, new: String, max: Int): String {
     var suffix = 0
     while (suffix < shortest - prefix && old[old.length - 1 - suffix] == new[new.length - 1 - suffix]) suffix++
 
+    // Pasangan pengganti yang hanya sebagian sama tidak boleh dihitung sebagai bagian yang tidak berubah
+    if (prefix > 0 && old[prefix - 1].isHighSurrogate()) prefix--
+    if (suffix > 0 && new[new.length - suffix].isLowSurrogate()) suffix--
+
     val insertedEnd = new.length - suffix
     val cut = minOf(new.length - max, insertedEnd - prefix)
     var keepEnd = insertedEnd - cut
