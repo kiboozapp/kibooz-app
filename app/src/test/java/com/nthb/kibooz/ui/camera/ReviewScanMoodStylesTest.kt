@@ -1,5 +1,6 @@
 package com.nthb.kibooz.ui.camera
 
+import androidx.compose.ui.text.TextRange
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -33,6 +34,11 @@ class ReviewScanMoodStylesTest {
     @Test
     fun `a cut that falls inside an emoji drops the lone half`() {
         assertEquals("$FULL!", limitedNotes("$FULL!", "$FULL!\uD83D\uDE00", FULL.length + 2))
+    }
+
+    @Test
+    fun `a paste over the whole selected note takes the free room even when it contains the old text`() {
+        assertEquals("XYZab", limitedNotes(FULL, "XYZ$FULL", FULL.length, TextRange(0, FULL.length)))
     }
 
     private companion object {

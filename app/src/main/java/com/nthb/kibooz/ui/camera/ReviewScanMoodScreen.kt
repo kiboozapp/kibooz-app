@@ -69,9 +69,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -501,7 +503,7 @@ private const val KEYBOARD_SETTLE_MILLIS = 300L
 
 @Composable
 private fun TeacherNotes(student: ScannedStudentMood) {
-    var notes by remember(student.id) { mutableStateOf(student.teacherNotes) }
+    var field by remember(student.id) { mutableStateOf(TextFieldValue(student.teacherNotes)) }
     var focused by remember { mutableStateOf(false) }
     var fieldSize by remember { mutableStateOf(IntSize.Zero) }
     val requester = remember { BringIntoViewRequester() }
@@ -520,10 +522,12 @@ private fun TeacherNotes(student: ScannedStudentMood) {
     )
 
     BasicTextField(
-        value = notes,
+        value = field,
         onValueChange = {
-            val limited = limitedNotes(notes, it, MAX_NOTES_LENGTH)
-            notes = limited
+            val limited = limitedNotes(field.text, it.text, MAX_NOTES_LENGTH, field.selection)
+            // Setelah dipotong, kursor tetap berada di akhir sisipan dan teks sesudahnya tidak berubah
+            val tail = it.text.length - it.selection.end
+            field = if (limited == it.text) it else TextFieldValue(limited, TextRange((limited.length - tail).coerceAtLeast(0)))
             student.teacherNotes = limited
         },
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
@@ -542,7 +546,7 @@ private fun TeacherNotes(student: ScannedStudentMood) {
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         decorationBox = { field ->
             Box(contentAlignment = Alignment.CenterStart) {
-                if (notes.isEmpty()) {
+                if (field.text.isEmpty()) {
                     Text(
                         text = stringResource(R.string.review_catatan_hint),
                         color = colorResource(R.color.kibooz_text_muted),
@@ -558,12 +562,22 @@ private fun TeacherNotes(student: ScannedStudentMood) {
 /**
  * Teks lama dipertahankan dan hanya bagian yang baru disisipkan yang dipotong sampai muat di [max], seperti
  * `InputFilter.LengthFilter`. Dengan begitu tempelan atau ketikan di awal tidak membuang huruf di ujung teks.
+ * [replaced] adalah bagian teks lama yang terpilih saat perubahan terjadi, dipakai agar tempelan yang menimpa
+ * seluruh isi dan memuat teks lama tetap dibaca sebagai sisipan baru.
  */
-internal fun limitedNotes(old: String, new: String, max: Int): String {
+internal fun limitedNotes(old: String, new: String, max: Int, replaced: TextRange = TextRange.Zero): String {
     if (new.length <= max) return new
 
-    val prefix = old.commonPrefixWith(new).length
-    val suffix = old.substring(prefix).commonSuffixWith(new.substring(prefix)).length
+    val keepsSelectionEdges = !replaced.collapsed &&
+        new.length >= old.length - replaced.length &&
+        new.startsWith(old.take(replaced.min)) &&
+        new.endsWith(old.drop(replaced.max))
+    val prefix = if (keepsSelectionEdges) replaced.min else old.commonPrefixWith(new).length
+    val suffix = if (keepsSelectionEdges) {
+        old.length - replaced.max
+    } else {
+        old.substring(prefix).commonSuffixWith(new.substring(prefix)).length
+    }
     val inserted = new.substring(prefix, new.length - suffix)
     // Yang dipertahankan dari teks lama adalah awalan dan akhiran yang sama, selebihnya diganti oleh sisipan
     val room = (max - prefix - suffix).coerceAtLeast(0)
