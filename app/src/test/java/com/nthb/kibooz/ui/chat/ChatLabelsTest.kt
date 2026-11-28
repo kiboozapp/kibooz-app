@@ -164,4 +164,26 @@ class ChatLabelsTest {
         const val LABEL_GURU = "Guru"
         const val LABEL_WALI = "Wali murid"
     }
+
+    @Test
+    fun `typing below the limit keeps the new text`() {
+        assertEquals("halo!", limitedMessage("halo", "halo!", 10))
+    }
+
+    @Test
+    fun `a character typed at the start of a full text is dropped and the end survives`() {
+        val full = "a".repeat(9) + "Z"
+
+        assertEquals(full, limitedMessage(full, "x$full", 10))
+    }
+
+    @Test
+    fun `a long paste at the end is cut to fit`() {
+        assertEquals("halo12345", limitedMessage("halo", "halo1234567890", 9))
+    }
+
+    @Test
+    fun `a paste into the middle is cut from its own end`() {
+        assertEquals("ab123cd", limitedMessage("abcd", "ab12345cd", 7))
+    }
 }

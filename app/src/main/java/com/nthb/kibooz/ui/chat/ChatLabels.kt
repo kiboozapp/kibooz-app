@@ -108,3 +108,21 @@ fun closedReasonRes(isRoom: Boolean, peerDeleted: Boolean): Int = when {
     peerDeleted -> R.string.chat_ditutup_akun_dihapus
     else -> R.string.chat_ditutup_tidak_sekelas
 }
+
+/**
+ * Hasil mengetik atau menempel pada kotak tulis dengan batas [max] huruf, seperti `maxLength` di EditText. Yang
+ * dipotong adalah teks yang baru dimasukkan dari ujungnya, jadi teks lama di sebelah kanan tidak ikut terpotong.
+ */
+fun limitedMessage(old: String, new: String, max: Int): String {
+    if (new.length <= max) return new
+
+    val shortest = minOf(old.length, new.length)
+    var prefix = 0
+    while (prefix < shortest && old[prefix] == new[prefix]) prefix++
+    var suffix = 0
+    while (suffix < shortest - prefix && old[old.length - 1 - suffix] == new[new.length - 1 - suffix]) suffix++
+
+    val insertedEnd = new.length - suffix
+    val cut = minOf(new.length - max, insertedEnd - prefix)
+    return new.removeRange(insertedEnd - cut, insertedEnd).take(max)
+}

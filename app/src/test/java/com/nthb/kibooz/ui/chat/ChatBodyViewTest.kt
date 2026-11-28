@@ -64,3 +64,20 @@ class ChatBodyViewTest {
         assertEquals(ChatBodyView(loading = false, failed = false, empty = false, list = false), chatBodyView(state))
     }
 }
+
+class UniqueRowKeysTest {
+
+    @Test
+    fun `rows with distinct keys keep their keys`() {
+        val rows = listOf(DateRow("a"), MessageRow(message(1), own = false, time = "", readByPeer = false, deletable = false, deleting = false))
+
+        assertEquals(listOf("d:a", "m:1"), uniqueRowKeys(rows))
+    }
+
+    @Test
+    fun `a repeated date marker gets a suffix so the list never sees a duplicate key`() {
+        val rows = listOf(DateRow("a"), DateRow("b"), DateRow("a"), DateRow("a"))
+
+        assertEquals(listOf("d:a", "d:b", "d:a#2", "d:a#3"), uniqueRowKeys(rows))
+    }
+}

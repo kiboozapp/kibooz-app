@@ -94,3 +94,15 @@ fun chatBodyView(state: ChatState): ChatBodyView {
         list = usable && hasContent
     )
 }
+
+/**
+ * Kunci tiap baris untuk daftar, dan dijamin tidak kembar. Penanda tanggal yang sama bisa muncul dua kali bila waktu
+ * pesan tidak urut menurut `id`, dan daftar Compose menolak kunci kembar.
+ */
+fun uniqueRowKeys(rows: List<ChatRow>): List<String> {
+    val seen = mutableMapOf<String, Int>()
+    return rows.map { row ->
+        val count = seen.merge(row.key, 1, Int::plus) ?: 1
+        if (count == 1) row.key else "${row.key}#$count"
+    }
+}

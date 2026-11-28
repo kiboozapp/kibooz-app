@@ -8,6 +8,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -31,7 +33,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -65,13 +67,16 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -94,7 +99,6 @@ import com.nthb.kibooz.ui.theme.KiboozTheme
 import com.nthb.kibooz.util.AvatarLoader
 import com.nthb.kibooz.util.formatWaitSeconds
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.launch
 
 private val TOP_BAR_HEIGHT = 68.dp
 private val MEDIA_WIDTH = 220.dp
@@ -105,7 +109,7 @@ private val BubbleTail = 4.dp
 private val OwnShape = RoundedCornerShape(BubbleRadius, BubbleRadius, BubbleTail, BubbleRadius)
 private val OtherShape = RoundedCornerShape(BubbleRadius, BubbleRadius, BubbleRadius, BubbleTail)
 private val MediaShape = RoundedCornerShape(12.dp)
-private val InputShape = RoundedCornerShape(24.dp)
+private val PillShape = RoundedCornerShape(24.dp)
 private val ClosedShape = RoundedCornerShape(16.dp)
 
 private const val MAX_MESSAGE_LENGTH = 4000
@@ -140,6 +144,9 @@ internal data class ChatActions(
     val onAtBottom: (Boolean) -> Unit,
     val onNearTop: () -> Unit
 )
+
+/** Keadaan daftar yang sudah diukur, untuk mengikuti posisi gulir dan tinggi daftar. */
+private data class ListSnapshot(val height: Int, val atBottom: Boolean, val firstIndex: Int, val total: Int)
 
 /** Baris terakhir yang dikirim ke daftar, untuk memutuskan perlu tidaknya menggulir ke bawah. */
 private class PreviousRows {
@@ -313,6 +320,7 @@ private fun OfflineBanner() {
 private fun MessageList(rows: List<ChatRow>, mediaLoader: ChatMediaLoader, actions: ChatActions) {
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = rows.lastIndex.coerceAtLeast(0))
     val previous = remember { PreviousRows() }
+    val keys = remember(rows) { uniqueRowKeys(rows) }
     // Diputuskan dari tata letak sebelum baris baru, yaitu saat daftar masih di bawah atau pesan sendiri baru ditambah
     val scrollToEnd = remember(rows) {
         val old = previous.rows
@@ -326,13 +334,32 @@ private fun MessageList(rows: List<ChatRow>, mediaLoader: ChatMediaLoader, actio
 
     LaunchedEffect(rows) {
         if (scrollToEnd) listState.scrollToItem(rows.lastIndex)
-        actions.onAtBottom(listState.atBottom())
-        if (listState.firstVisibleItemIndex in 0..LOAD_OLDER_THRESHOLD) actions.onNearTop()
     }
+    // Dibaca dari tata letak yang sudah diukur. Bila tinggi daftar menyusut (keyboard, lampiran, spanduk) selagi daftar
+    // di bawah, daftar digulir lagi ke bawah seperti stackFromEnd di layar XML
     LaunchedEffect(listState) {
-        launch { snapshotFlow { listState.atBottom() }.distinctUntilChanged().collect { actions.onAtBottom(it) } }
-        snapshotFlow { listState.firstVisibleItemIndex }.distinctUntilChanged().collect {
-            if (it in 0..LOAD_OLDER_THRESHOLD) actions.onNearTop()
+        var height = -1
+        var bottom = true
+        var reported: Boolean? = null
+        snapshotFlow {
+            ListSnapshot(
+                height = listState.layoutInfo.viewportSize.height,
+                atBottom = listState.atBottom(),
+                firstIndex = listState.firstVisibleItemIndex,
+                total = listState.layoutInfo.totalItemsCount
+            )
+        }.distinctUntilChanged().collect { snapshot ->
+            if (height != -1 && snapshot.height != height && bottom && !snapshot.atBottom && snapshot.total > 0) {
+                listState.scrollToItem(snapshot.total - 1)
+            } else {
+                bottom = snapshot.atBottom
+                if (bottom != reported) {
+                    reported = bottom
+                    actions.onAtBottom(bottom)
+                }
+            }
+            height = snapshot.height
+            if (snapshot.firstIndex in 0..LOAD_OLDER_THRESHOLD) actions.onNearTop()
         }
     }
 
@@ -343,7 +370,7 @@ private fun MessageList(rows: List<ChatRow>, mediaLoader: ChatMediaLoader, actio
         // Sedikit pesan menumpuk dari bawah, seperti stackFromEnd di layar XML
         verticalArrangement = Arrangement.Bottom
     ) {
-        items(rows, key = { it.key }) { row -> RowItem(row, mediaLoader, actions) }
+        itemsIndexed(rows, key = { index, _ -> keys[index] }) { _, row -> RowItem(row, mediaLoader, actions) }
     }
 }
 
@@ -376,7 +403,7 @@ private fun RowItem(row: ChatRow, mediaLoader: ChatMediaLoader, actions: ChatAct
             row = row,
             onRetry = actions.onRetrySend,
             onDiscard = actions.onDiscard,
-            media = { LocalMedia(row.local.attachment, mediaLoader) }
+            media = { row.local.attachment?.let { LocalMedia(it, mediaLoader) } }
         )
     }
 }
@@ -388,7 +415,7 @@ private fun OlderItem(row: OlderRow, onOlder: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .then(if (row.loading) Modifier else Modifier.clickable(onClick = onOlder))
+            .then(if (row.loading) Modifier else Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onOlder))
             .padding(8.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
@@ -422,6 +449,16 @@ private fun DateChip(label: String) {
     }
 }
 
+/**
+ * Ketukan untuk menghapus pesan sendiri. Aksinya untuk TalkBack berupa aksi khusus, bukan klik, supaya lampiran di
+ * dalam gelembung tetap bisa dibuka lewat klik miliknya sendiri.
+ */
+private fun deleteGesture(messageId: Long, label: String, onDelete: (Long) -> Unit): Modifier = Modifier
+    .pointerInput(messageId) { detectTapGestures { onDelete(messageId) } }
+    .semantics(mergeDescendants = true) {
+        customActions = listOf(CustomAccessibilityAction(label) { onDelete(messageId); true })
+    }
+
 /** Pesan sendiri di kanan. Mengetuknya menawarkan hapus selagi pesannya masih bisa dihapus. */
 @Composable
 private fun OwnBubble(row: MessageRow, onDelete: (Long) -> Unit, media: @Composable () -> Unit) {
@@ -441,7 +478,7 @@ private fun OwnBubble(row: MessageRow, onDelete: (Long) -> Unit, media: @Composa
             modifier = Modifier
                 .clip(OwnShape)
                 .background(colorResource(R.color.kibooz_primary_purple))
-                .clickable(enabled = row.deletable, onClickLabel = deleteAction) { onDelete(message.id) }
+                .then(if (row.deletable) deleteGesture(message.id, deleteAction, onDelete) else Modifier)
                 .defaultMinSize(minWidth = 96.dp, minHeight = 48.dp)
                 .padding(horizontal = 14.dp, vertical = 8.dp)
         ) {
@@ -567,7 +604,9 @@ private fun SendingStatus(status: LocalStatus.Sending) {
             progress = { percent / PERCENT_BASE },
             modifier = Modifier.padding(top = 4.dp).width(MEDIA_WIDTH).semantics { contentDescription = description },
             color = colorResource(R.color.kibooz_primary_purple),
-            trackColor = colorResource(R.color.kibooz_lavender)
+            trackColor = colorResource(R.color.kibooz_lavender),
+            gapSize = 0.dp,
+            drawStopIndicator = {}
         )
     }
 }
@@ -599,7 +638,7 @@ private fun ColumnScope.FailedStatus(status: LocalStatus.Failed, onRetry: () -> 
         Button(
             onClick = onRetry,
             modifier = Modifier.heightIn(min = 48.dp),
-            shape = RoundedCornerShape(24.dp),
+            shape = PillShape,
             colors = ButtonDefaults.buttonColors(
                 containerColor = colorResource(R.color.kibooz_primary_purple),
                 contentColor = Color.White
@@ -675,8 +714,8 @@ private fun MessageMedia(
     val video = media.kind == CHAT_MEDIA_VIDEO
     val size = fileSizeLabel(media.sizeBytes)
     val cacheKey = message.mediaCacheKey()
-    var loaded by remember(cacheKey, media.url) { mutableStateOf(false) }
-    var failed by remember(cacheKey, media.url) { mutableStateOf(false) }
+    var loaded by remember(cacheKey) { mutableStateOf(!video && loader.isCached(cacheKey)) }
+    var failed by remember(cacheKey) { mutableStateOf(false) }
     val description = when {
         video -> stringResource(R.string.chat_media_putar_cd, size)
         failed -> stringResource(R.string.chat_media_gagal)
@@ -695,32 +734,29 @@ private fun MessageMedia(
         showPlay = video
     ) {
         if (!video) {
-            key(cacheKey, media.url) {
-                AndroidView(
-                    factory = { context ->
-                        ImageView(context).apply {
-                            scaleType = ImageView.ScaleType.CENTER_CROP
-                            post {
-                                loader.showPhoto(this, cacheKey, media.url) { ok ->
-                                    loaded = ok
-                                    failed = !ok
-                                    if (!ok) onFailed()
-                                }
-                            }
+            // Alamat bertanda tangan berganti di setiap jawaban server, tetapi fotonya sama. Pemuat sudah menyimpannya
+            // menurut kunci pesan, jadi ImageView yang sama dipasang ulang dan tidak berkedip
+            AndroidView(
+                factory = { context -> ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP } },
+                update = { view ->
+                    if (view.tag != media.url) {
+                        view.tag = media.url
+                        loader.showPhoto(view, cacheKey, media.url) { ok ->
+                            loaded = ok
+                            failed = !ok
+                            if (!ok) onFailed()
                         }
-                    },
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
+                    }
+                },
+                modifier = Modifier.fillMaxSize()
+            )
         }
     }
 }
 
 /** Lampiran pesan yang belum terkirim. Tidak bisa dibuka. */
 @Composable
-private fun LocalMedia(attachment: ChatAttachment?, loader: ChatMediaLoader) {
-    if (attachment == null) return
-
+private fun LocalMedia(attachment: ChatAttachment, loader: ChatMediaLoader) {
     val photo = attachment.kind == CHAT_MEDIA_PHOTO
     val file = attachment.tempFile
     val label = stringResource(
@@ -884,7 +920,7 @@ private fun MessageField(text: String, onText: (String) -> Unit, modifier: Modif
     val hint = stringResource(R.string.chat_tulis_hint)
     BasicTextField(
         value = text,
-        onValueChange = { onText(it.take(MAX_MESSAGE_LENGTH)) },
+        onValueChange = { onText(limitedMessage(text, it, MAX_MESSAGE_LENGTH)) },
         modifier = modifier,
         textStyle = MaterialTheme.typography.bodyLarge.copy(
             fontSize = 15.sp,
@@ -897,8 +933,8 @@ private fun MessageField(text: String, onText: (String) -> Unit, modifier: Modif
             Box(
                 modifier = Modifier
                     .heightIn(min = 48.dp)
-                    .background(Color.White, InputShape)
-                    .border(1.5.dp, colorResource(R.color.chat_input_stroke), InputShape)
+                    .background(Color.White, PillShape)
+                    .border(1.5.dp, colorResource(R.color.chat_input_stroke), PillShape)
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 contentAlignment = Alignment.TopStart
             ) {
