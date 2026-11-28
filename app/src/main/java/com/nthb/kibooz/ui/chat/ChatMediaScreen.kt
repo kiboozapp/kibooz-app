@@ -1,5 +1,8 @@
 package com.nthb.kibooz.ui.chat
 
+import android.view.Gravity
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.VideoView
 import androidx.annotation.StringRes
@@ -62,12 +65,7 @@ internal fun ChatMediaScreen(
         TopBar(ui.title, onBack)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (ui.showPhoto) PhotoView(onPhotoView)
-            if (ui.showVideo) {
-                AndroidView(
-                    factory = { context -> VideoView(context).also { view -> view.post { onVideoView(view) } } },
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
+            if (ui.showVideo) VideoHost(onVideoView)
             if (ui.loading) {
                 val description = stringResource(R.string.chat_media_membuka)
                 CircularProgressIndicator(
@@ -75,18 +73,22 @@ internal fun ChatMediaScreen(
                     color = Color.White
                 )
             }
-            ui.error?.let {
-                Text(
-                    text = stringResource(it),
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .fillMaxWidth()
-                        .semantics { liveRegion = LiveRegionMode.Polite }
-                        .padding(24.dp),
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    textAlign = TextAlign.Center
-                )
+            // Wadahnya selalu ada, supaya TalkBack membacakan pesan galat saat ia muncul pertama kali
+            Box(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .fillMaxWidth()
+                    .semantics { liveRegion = LiveRegionMode.Polite }
+            ) {
+                ui.error?.let {
+                    Text(
+                        text = stringResource(it),
+                        modifier = Modifier.fillMaxWidth().padding(24.dp),
+                        color = Color.White,
+                        fontSize = 15.sp,
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
         }
     }
@@ -114,6 +116,24 @@ private fun TopBar(@StringRes title: Int, onBack: () -> Unit) {
             fontWeight = FontWeight.Bold
         )
     }
+}
+
+/**
+ * VideoView di dalam FrameLayout yang memusatkannya. VideoView mengecilkan dirinya ke rasio video, dan Compose
+ * menaruh View langsung memenuhi ruangnya, jadi tanpa FrameLayout ini video akan melar.
+ */
+@Composable
+private fun VideoHost(onVideoView: (VideoView) -> Unit) {
+    AndroidView(
+        factory = { context ->
+            val video = VideoView(context)
+            FrameLayout(context).apply {
+                addView(video, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT, Gravity.CENTER))
+                post { onVideoView(video) }
+            }
+        },
+        modifier = Modifier.fillMaxSize()
+    )
 }
 
 @Composable
