@@ -173,12 +173,16 @@ class DetailKelasActivity : AppCompatActivity() {
 
     /**
      * Mengisi id, nama dan kode kelas dari daftar kelas guru, lalu mengembalikan jumlah siswanya. Gagal memuat daftar
-     * tidak menghentikan layar selama id kelas sudah ada. Null berarti kelas tidak bisa ditentukan. Tidak ada kelas
+     * tidak menghentikan layar selama id kelas sudah ada dan layar belum menampilkan galat. Null berarti kelas tidak
+     * bisa ditentukan. Tidak ada kelas
      * pertama sebagai cadangan, karena itu menampilkan kode dan jumlah siswa kelas lain.
      */
     private suspend fun applyTeacherClass(kodeKelas: String, namaKelas: String, currentCount: Int): Int? {
         val teacherClasses = appContainer.classRepository.teacherClasses()
-        if (teacherClasses !is ApiResult.Success) return if (activeClassId.isNullOrBlank()) null else currentCount
+        if (teacherClasses !is ApiResult.Success) {
+            // Setelah galat kelas tidak ditemukan, gagal memuat ulang tidak boleh menampilkan isi layar tanpa pencocokan
+            return if (activeClassId.isNullOrBlank() || ui.loadError) null else currentCount
+        }
         val match = matchTeacherClass(teacherClasses.data, activeClassId, kodeKelas, namaKelas) ?: return null
         if (activeClassId.isNullOrBlank()) activeClassId = match.id
         if (resolvedRombelName.isNullOrBlank()) resolvedRombelName = match.name
