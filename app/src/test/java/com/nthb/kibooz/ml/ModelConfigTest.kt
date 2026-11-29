@@ -99,7 +99,7 @@ class ModelConfigTest {
     private val assets = File("src/main/assets")
 
     private fun labels(config: ModelConfig): List<String> =
-        config.labels ?: File(assets, config.labelsFile!!).readLines().map { it.trim() }.filter { it.isNotEmpty() }
+        config.labels ?: File(assets, requireNotNull(config.labelsFile)).readLines().map { it.trim() }.filter { it.isNotEmpty() }
 
     @Test
     fun `the shipped emotion config is valid and maps the 7 labels to the 4 emotions`() {

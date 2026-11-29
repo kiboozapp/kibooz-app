@@ -26,7 +26,7 @@ class EmotionSmootherTest {
         val accepted = smoother.update(1, result(Emotion.SENANG), 300)
 
         assertNotNull(accepted)
-        assertEquals(Emotion.SENANG, accepted!!.emotion)
+        assertEquals(Emotion.SENANG, requireNotNull(accepted).emotion)
     }
 
     @Test
@@ -34,7 +34,7 @@ class EmotionSmootherTest {
         smoother.update(1, result(Emotion.SENANG), 0)
 
         assertNull(smoother.update(1, result(Emotion.SENANG), 500))
-        assertEquals(Emotion.SENANG, smoother.update(1, result(Emotion.SENANG), 600)!!.emotion)
+        assertEquals(Emotion.SENANG, requireNotNull(smoother.update(1, result(Emotion.SENANG), 600)).emotion)
     }
 
     @Test
@@ -44,7 +44,7 @@ class EmotionSmootherTest {
         smoother.update(1, result(Emotion.SEDIH), 300)
 
         assertNull(smoother.update(1, result(Emotion.SEDIH), 450))
-        assertEquals(Emotion.SEDIH, smoother.update(1, result(Emotion.SEDIH), 500)!!.emotion)
+        assertEquals(Emotion.SEDIH, requireNotNull(smoother.update(1, result(Emotion.SEDIH), 500)).emotion)
     }
 
     @Test
@@ -54,10 +54,10 @@ class EmotionSmootherTest {
         smoother.update(1, result(Emotion.SENANG), 300)
 
         // Satu frame berbeda tidak boleh menghapus label yang sudah diterima
-        assertEquals(Emotion.SENANG, smoother.update(1, result(Emotion.MARAH), 400)!!.emotion)
-        assertEquals(Emotion.SENANG, smoother.update(1, result(Emotion.MARAH), 500)!!.emotion)
-        assertEquals(Emotion.SENANG, smoother.update(1, result(Emotion.MARAH), 650)!!.emotion)
-        assertEquals(Emotion.MARAH, smoother.update(1, result(Emotion.MARAH), 700)!!.emotion)
+        assertEquals(Emotion.SENANG, requireNotNull(smoother.update(1, result(Emotion.MARAH), 400)).emotion)
+        assertEquals(Emotion.SENANG, requireNotNull(smoother.update(1, result(Emotion.MARAH), 500)).emotion)
+        assertEquals(Emotion.SENANG, requireNotNull(smoother.update(1, result(Emotion.MARAH), 650)).emotion)
+        assertEquals(Emotion.MARAH, requireNotNull(smoother.update(1, result(Emotion.MARAH), 700)).emotion)
     }
 
     @Test
@@ -79,7 +79,7 @@ class EmotionSmootherTest {
 
         val accepted = smoother.update(1, result(Emotion.SENANG, 1.0f), 300)
 
-        assertEquals(0.8f, accepted!!.confidence, 0.0001f)
+        assertEquals(0.8f, requireNotNull(accepted).confidence, 0.0001f)
     }
 
     @Test
@@ -88,10 +88,10 @@ class EmotionSmootherTest {
         smoother.update(2, result(Emotion.SEDIH), 100)
         smoother.update(1, result(Emotion.SENANG), 150)
 
-        assertEquals(Emotion.SENANG, smoother.update(1, result(Emotion.SENANG), 300)!!.emotion)
+        assertEquals(Emotion.SENANG, requireNotNull(smoother.update(1, result(Emotion.SENANG), 300)).emotion)
         assertNull(smoother.update(2, result(Emotion.SEDIH), 300))
         assertNull(smoother.update(2, result(Emotion.SEDIH), 350))
-        assertEquals(Emotion.SEDIH, smoother.update(2, result(Emotion.SEDIH), 400)!!.emotion)
+        assertEquals(Emotion.SEDIH, requireNotNull(smoother.update(2, result(Emotion.SEDIH), 400)).emotion)
     }
 
     @Test
@@ -113,7 +113,7 @@ class EmotionSmootherTest {
         smoother.retain(setOf(1))
 
         smoother.update(1, result(Emotion.SENANG), 150)
-        assertEquals(Emotion.SENANG, smoother.update(1, result(Emotion.SENANG), 300)!!.emotion)
+        assertEquals(Emotion.SENANG, requireNotNull(smoother.update(1, result(Emotion.SENANG), 300)).emotion)
         assertNull(smoother.update(2, result(Emotion.SEDIH), 300))
     }
 }
