@@ -8,6 +8,13 @@ import org.junit.Test
 
 private const val CREATED = "2026-11-20T07:00:00Z"
 private const val SENI = "Seni & Kreativitas"
+private const val TITLE_HURUF = "Huruf"
+private const val TITLE_WARNA = "Warna"
+private const val TITLE_HURUFKU = "Hurufku"
+private const val ID_ONE = "1"
+private const val ID_TWO = "2"
+private const val ID_THREE = "3"
+private const val EMPTY_QUERY = ""
 
 class VideoPembelajaranScreenTest {
 
@@ -20,7 +27,7 @@ class VideoPembelajaranScreenTest {
 
     @Test
     fun `videos from the server win over everything`() {
-        val loaded = listOf(video("1", "Huruf"))
+        val loaded = listOf(video(ID_ONE, TITLE_HURUF))
 
         assertEquals(VideoBody.Videos(loaded), videoBody(loaded, isTeacher = true, serverFetchSucceeded = true, starter = noStarter))
         assertEquals(VideoBody.Videos(loaded), videoBody(loaded, isTeacher = false, serverFetchSucceeded = false, starter = noStarter))
@@ -42,33 +49,33 @@ class VideoPembelajaranScreenTest {
     @Test
     fun `the search matches title or description without regard to case and trims the query`() {
         val items = listOf(
-            video("1", "Mengenal Huruf", "Belajar lagu"),
-            video("2", "Dongeng", "tentang HURUF besar"),
-            video("3", "Warna", null)
+            video(ID_ONE, "Mengenal Huruf", "Belajar lagu"),
+            video(ID_TWO, "Dongeng", "tentang HURUF besar"),
+            video(ID_THREE, TITLE_WARNA, null)
         )
 
-        assertEquals(listOf("1", "2"), filterVideos(items, "  huruf ").map { it.id })
-        assertEquals(listOf("3"), filterVideos(items, "warna").map { it.id })
+        assertEquals(listOf(ID_ONE, ID_TWO), filterVideos(items, "  huruf ").map { it.id })
+        assertEquals(listOf(ID_THREE), filterVideos(items, "warna").map { it.id })
         assertTrue(filterVideos(items, "tidak ada").isEmpty())
     }
 
     @Test
     fun `an empty query keeps every video`() {
-        val items = listOf(video("1", "A"), video("2", "B"))
+        val items = listOf(video(ID_ONE, "A"), video(ID_TWO, "B"))
 
-        assertEquals(items, filterVideos(items, ""))
+        assertEquals(items, filterVideos(items, EMPTY_QUERY))
         assertEquals(items, filterVideos(items, "   "))
     }
 
     @Test
     fun `the starter search looks at titles only and keeps the original index`() {
-        val cards = listOf(card("Huruf"), card("Warna"), card("Hurufku"))
+        val cards = listOf(card(TITLE_HURUF), card(TITLE_WARNA), card(TITLE_HURUFKU))
 
         val result = filterStarter(cards, "huruf")
 
         assertEquals(listOf(0, 2), result.map { it.index })
-        assertEquals(listOf("Huruf", "Hurufku"), result.map { it.value.title })
-        assertEquals(3, filterStarter(cards, "").size)
+        assertEquals(listOf(TITLE_HURUF, TITLE_HURUFKU), result.map { it.value.title })
+        assertEquals(3, filterStarter(cards, EMPTY_QUERY).size)
     }
 
     @Test
