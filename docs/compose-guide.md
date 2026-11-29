@@ -37,6 +37,8 @@ Panduan ini untuk siapa pun yang memindahkan layar XML ke Compose. Aturan singka
 | `AuthSheet` | `ui/auth` | Latar ungu dengan logo dan lembar putih yang bisa digulir, dipakai layar masuk dan daftar |
 | `KiboozGuruScaffold` dan `GuruTab` | `ui/components` | Kerangka portal Guru dengan bilah bawah dan tombol scan mood |
 | `ClassSwitcherCard` | `ui/components` | Kartu kelas aktif Guru dengan pil "Ganti kelas". Pemanggil memilih labelnya dan membuka pemilih kelas |
+| `KiboozCurvedTitleHeader` | `ui/components` | Kepala ungu bergradasi dengan tombol kembali, judul dan satu baris subjudul. Tinggi dan ukuran judulnya diatur per layar |
+| `HistoryEventCard` | `ui/components` | Satu catatan di linimasa riwayat Guru dan Wali, dengan lencana jenis, waktu, judul dan keterangan |
 | `KiboozWaliScaffold` dan `WaliTab` | `ui/components` | Kerangka portal Wali dengan bilah bawah dan tombol scan sampah |
 | `ProfileHeader`, `ProfileDetailButton`, `ProfileMenuCard` | `ui/profile` | Kepala, tombol detail dan kartu menu yang dipakai profil Guru dan Wali |
 

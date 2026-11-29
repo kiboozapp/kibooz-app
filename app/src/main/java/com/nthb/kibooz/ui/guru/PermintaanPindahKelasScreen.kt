@@ -4,7 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,9 +36,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -49,8 +45,7 @@ import com.nthb.kibooz.R
 import com.nthb.kibooz.data.remote.ClassMoveRequest
 import com.nthb.kibooz.data.remote.OutageKind
 import com.nthb.kibooz.ui.components.ConnectionStatusCard
-import com.nthb.kibooz.ui.components.CurvedHeaderSubtitle
-import com.nthb.kibooz.ui.components.KiboozCurvedHeader
+import com.nthb.kibooz.ui.components.KiboozCurvedTitleHeader
 import com.nthb.kibooz.ui.components.outlinedCard
 import com.nthb.kibooz.ui.theme.KiboozTheme
 import com.nthb.kibooz.util.TimeFormat
@@ -111,29 +106,14 @@ internal fun PermintaanPindahKelasScreen(
     val body = permintaanPindahBody(state)
     Box(Modifier.fillMaxSize().background(colorResource(R.color.kibooz_background))) {
         Column(Modifier.fillMaxSize().navigationBarsPadding()) {
-            KiboozCurvedHeader(bottomPadding = 26.dp, topPadding = 18.dp) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_arrow_back),
-                        contentDescription = stringResource(R.string.kembali),
-                        modifier = Modifier.size(28.dp).clickable(role = Role.Button, onClick = actions.onBack),
-                        tint = Color.White
-                    )
-                    Text(
-                        text = stringResource(R.string.guru_pindah_judul),
-                        modifier = Modifier.weight(1f).padding(start = 12.dp).semantics { heading() },
-                        color = Color.White,
-                        fontSize = 21.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                Text(
-                    text = subtitle,
-                    modifier = Modifier.padding(top = 6.dp),
-                    color = CurvedHeaderSubtitle,
-                    fontSize = 13.sp
-                )
-            }
+            KiboozCurvedTitleHeader(
+                title = stringResource(R.string.guru_pindah_judul),
+                subtitle = subtitle,
+                onBack = actions.onBack,
+                titleSize = 21.sp,
+                topPadding = 18.dp,
+                bottomPadding = 26.dp
+            )
             Column(
                 modifier = Modifier
                     .weight(1f)
