@@ -50,8 +50,8 @@ class CrashReportingTest {
     }
 
     @Test
-    fun `the options name the production environment explicitly`() {
-        val options = SentryAndroidOptions()
+    fun `the options pin the production environment over any other value`() {
+        val options = SentryAndroidOptions().apply { environment = "staging" }
 
         configureSentry(options, DSN, "1.2.3")
 

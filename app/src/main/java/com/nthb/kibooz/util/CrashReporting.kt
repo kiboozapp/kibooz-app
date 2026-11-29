@@ -8,7 +8,7 @@ internal fun crashReportingEnabled(isDebug: Boolean, dsn: String): Boolean = !is
 /** Persentase transaksi kinerja yang dikirim. Kecil, karena tiap kejadian ikut dihitung ke kuota Sentry. */
 internal const val TRACES_SAMPLE_RATE = 0.05
 
-/** Hanya build rilis yang melapor, jadi semua kejadian diberi lingkungan produksi secara eksplisit, bukan bawaan SDK. */
+/** Hanya build rilis yang melapor, jadi lingkungan dipatok ke produksi agar perubahan bawaan SDK tidak mengganti label kejadian. */
 internal const val SENTRY_ENVIRONMENT = "production"
 
 /**
