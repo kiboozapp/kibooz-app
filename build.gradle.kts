@@ -15,3 +15,15 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose") version "2.2.21" apply false
     id("org.jetbrains.kotlinx.kover") version "0.9.11" apply false
 }
+
+// Alat bantu AGP di proyek aplikasi juga memuat Bouncy Castle, di luar classpath skrip build di atas, jadi versinya dipaksa di semua proyek
+allprojects {
+    configurations.configureEach {
+        resolutionStrategy.eachDependency {
+            if (requested.group == "org.bouncycastle" && requested.name == "bcprov-jdk18on") {
+                useVersion("1.85.2")
+                because("GHSA-9pwp-9qqc-pr26 dan GHSA-qp49-qgx5-5m26")
+            }
+        }
+    }
+}
