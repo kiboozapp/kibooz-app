@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
@@ -177,14 +176,12 @@ internal fun DetailKelasScreen(state: DetailState, actions: DetailActions) {
             }
         }
         if (state.isTeacher) {
-            // Layar XML menambahkan inset ini ke margin tombol di atas bantalan root, jadi posisinya dua kali inset.
-            // windowInsetsPadding tidak cukup, karena anak dari bantalan root menganggap inset itu sudah terpakai
-            val fabInset = bottomInsets.asPaddingValues().calculateBottomPadding()
+            // Bantalan root sudah menambahkan inset bawah satu kali, jadi tombol cukup memakai margin tetapnya
             ExtendedFloatingActionButton(
                 onClick = actions.onAddModule,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 20.dp, bottom = 24.dp + fabInset),
+                    .padding(end = 20.dp, bottom = 24.dp),
                 shape = RoundedCornerShape(24.dp),
                 containerColor = colorResource(R.color.kibooz_primary_purple),
                 contentColor = Color.White,
