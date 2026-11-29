@@ -291,6 +291,8 @@ private fun PodiumAndSheet(ui: LeaderboardUi, avatarLoader: AvatarLoader, onFini
         if (ui.podiumPlay > 0 && podium != null) {
             val total = PodiumMotion.totalMillis(count)
             elapsed.animateTo(total, tween(durationMillis = total.toInt(), easing = LinearEasing))
+            // Podium yang terisi belakangan, misalnya kelas kosong yang menerima siswa, harus tampil di keadaan akhir
+            elapsed.snapTo(PodiumMotion.FINISHED)
             onFinished()
         }
     }
@@ -370,7 +372,7 @@ private fun PodiumColumn(
     elapsed: () -> Float,
     modifier: Modifier
 ) {
-    val points: State<Int> = remember(rank, count, entry.points) {
+    val points: State<Int> = remember(rank, count, entry.points, elapsed) {
         derivedStateOf { PodiumMotion.slot(rank, count, entry.points, elapsed()).points }
     }
     Column(

@@ -11,6 +11,7 @@ import org.junit.Test
 
 private const val MATAHARI = "Matahari"
 private const val BULAN = "Bulan"
+private const val CHILD = "Dimas"
 
 class LeaderboardScreenTest {
 
@@ -37,7 +38,7 @@ class LeaderboardScreenTest {
         val switcher = switcherUi(listOf(classSummary("c1", MATAHARI, 16)), "c1", format)
 
         assertEquals("$MATAHARI - 16", switcher?.label)
-        assertFalse(switcher!!.canSwitch)
+        assertEquals(false, switcher?.canSwitch)
     }
 
     @Test
@@ -47,7 +48,7 @@ class LeaderboardScreenTest {
         val switcher = switcherUi(classes, "c2", format)
 
         assertEquals("$BULAN - 9", switcher?.label)
-        assertTrue(switcher!!.canSwitch)
+        assertEquals(true, switcher?.canSwitch)
     }
 
     @Test
@@ -59,8 +60,8 @@ class LeaderboardScreenTest {
 
     @Test
     fun `a row is highlighted only for the exact child name`() {
-        assertTrue(isHighlighted("Dimas", "Dimas"))
-        assertFalse(isHighlighted("Dimas", "dimas"))
-        assertFalse(isHighlighted("Dimas", null))
+        assertTrue(isHighlighted(CHILD, CHILD))
+        assertFalse(isHighlighted(CHILD, "dimas"))
+        assertFalse(isHighlighted(CHILD, null))
     }
 }
