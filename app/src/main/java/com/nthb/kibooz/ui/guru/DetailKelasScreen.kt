@@ -216,7 +216,7 @@ private fun LoadError(onRetry: () -> Unit, modifier: Modifier = Modifier) {
         )
         Button(
             onClick = onRetry,
-            modifier = Modifier.padding(top = 16.dp),
+            modifier = Modifier.padding(top = 16.dp).heightIn(min = 48.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = colorResource(R.color.kibooz_primary_purple),
                 contentColor = Color.White
@@ -232,7 +232,8 @@ private fun Header(state: DetailState, actions: DetailActions) {
     val gradient = Brush.horizontalGradient(
         listOf(colorResource(R.color.kibooz_topbar_start), colorResource(R.color.kibooz_topbar_end))
     )
-    val shareVisible = state.isTeacher && state.code.isNotBlank()
+    // Saat kelas tidak ditemukan, berbagi kode dan daftar peserta tidak punya kelas yang dituju
+    val shareVisible = state.isTeacher && state.code.isNotBlank() && !state.loadError
     Box(
         Modifier
             .fillMaxWidth()
@@ -273,7 +274,9 @@ private fun Header(state: DetailState, actions: DetailActions) {
                 HeaderIcon(R.drawable.ic_share, stringResource(R.string.detail_ui_bagikan_cd), 5.dp, actions.onShare)
                 Spacer(Modifier.size(6.dp))
             }
-            HeaderIcon(R.drawable.ic_menu, stringResource(R.string.detail_ui_daftar_peserta_cd), 4.dp, actions.onPeserta)
+            if (!state.loadError) {
+                HeaderIcon(R.drawable.ic_menu, stringResource(R.string.detail_ui_daftar_peserta_cd), 4.dp, actions.onPeserta)
+            }
         }
     }
 }

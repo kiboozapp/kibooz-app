@@ -137,12 +137,12 @@ internal fun isModuleSelected(module: ModuleItem, selectedId: String?): Boolean 
     module.id == selectedId || module.status == STATUS_ONGOING
 
 /**
- * Kelas milik guru yang sedang dibuka. Dicocokkan lewat id, kode gabung, lalu nama. Tidak ada kelas pertama sebagai
- * cadangan, karena itu menampilkan data kelas lain. Null berarti kelas tidak ditemukan.
+ * Kelas milik guru yang sedang dibuka. Bila id ada, hanya id yang dicocokkan, supaya kode atau nama kelas lain tidak
+ * menggantikannya. Tanpa id, kode gabung dicoba dulu, lalu nama. Tidak ada kelas pertama sebagai cadangan, karena itu
+ * menampilkan data kelas lain. Null berarti kelas tidak ditemukan.
  */
-internal fun matchTeacherClass(classes: List<ClassSummary>, classId: String?, joinCode: String, className: String): ClassSummary? =
-    classes.firstOrNull {
-        (!classId.isNullOrBlank() && it.id == classId) ||
-            (it.joinCode.isNotBlank() && it.joinCode.equals(joinCode, ignoreCase = true)) ||
-            it.name.equals(className, ignoreCase = true)
-    }
+internal fun matchTeacherClass(classes: List<ClassSummary>, classId: String?, joinCode: String, className: String): ClassSummary? {
+    if (!classId.isNullOrBlank()) return classes.firstOrNull { it.id == classId }
+    return classes.firstOrNull { it.joinCode.isNotBlank() && it.joinCode.equals(joinCode, ignoreCase = true) }
+        ?: classes.firstOrNull { it.name.equals(className, ignoreCase = true) }
+}

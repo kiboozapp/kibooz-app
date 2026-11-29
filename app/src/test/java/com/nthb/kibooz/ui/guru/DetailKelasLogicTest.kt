@@ -124,6 +124,27 @@ class DetailKelasLogicTest {
     }
 
     @Test
+    fun `the id wins over a code or a name that belongs to an earlier class`() {
+        val classes = listOf(classOf("c1", "Kelas 2A", "AB12CD"), classOf("c2", "Kelas 2B", "EF34GH"))
+
+        assertEquals("c2", matchTeacherClass(classes, "c2", "AB12CD", "Kelas 2A")?.id)
+    }
+
+    @Test
+    fun `an unknown id is an error even when another class has the same name or code`() {
+        val classes = listOf(classOf("c1", "Kelas 2A", "AB12CD"))
+
+        assertNull(matchTeacherClass(classes, "gone", "AB12CD", "Kelas 2A"))
+    }
+
+    @Test
+    fun `the join code is tried before the name when there is no id`() {
+        val classes = listOf(classOf("c1", "Kelas 2B"), classOf("c2", "Kelas 2A", "AB12CD"))
+
+        assertEquals("c2", matchTeacherClass(classes, null, "AB12CD", "Kelas 2B")?.id)
+    }
+
+    @Test
     fun `a class is matched by its join code when the id is unknown`() {
         val classes = listOf(classOf("c1", "Kelas 2A", "AB12CD"), classOf("c2", "Kelas 2B", "EF34GH"))
 

@@ -50,6 +50,7 @@ class DetailKelasActivity : AppCompatActivity() {
     private var lastStudentCount: Int = 0
     private var activeSubjectCode: String? = null
     private var teachersJob: Job? = null
+    private var loadJob: Job? = null
 
     private var ui by mutableStateOf(
         DetailState(
@@ -135,7 +136,9 @@ class DetailKelasActivity : AppCompatActivity() {
     }
 
     private fun loadClassData(kodeKelas: String, namaKelas: String) {
-        lifecycleScope.launch {
+        // Muat ulang dari onResume atau tombol coba lagi tidak boleh berjalan bersamaan dengan muatan sebelumnya
+        loadJob?.cancel()
+        loadJob = lifecycleScope.launch {
             var count = if (intent.hasExtra("TOTAL_STUDENTS")) {
                 intent.getIntExtra("TOTAL_STUDENTS", 0)
             } else {
