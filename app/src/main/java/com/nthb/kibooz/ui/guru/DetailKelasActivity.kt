@@ -145,34 +145,12 @@ class DetailKelasActivity : AppCompatActivity() {
                 if (isTeacherRole) 0 else 1
             }
             if (isTeacherRole) {
-                when (val teacherClasses = appContainer.classRepository.teacherClasses()) {
-                    is ApiResult.Success -> {
-                        val match = matchTeacherClass(teacherClasses.data, activeClassId, kodeKelas, namaKelas)
-                        if (match == null) {
-                            // Tanpa kelas pertama sebagai cadangan, karena itu menampilkan kode dan jumlah siswa kelas lain
-                            ui = ui.copy(loadError = true)
-                            return@launch
-                        }
-                        if (activeClassId.isNullOrBlank()) activeClassId = match.id
-                        if (resolvedRombelName.isNullOrBlank()) resolvedRombelName = match.name
-                        showClassCode(ClassCode.fromServer(match.joinCode))
-                        count = match.totalStudents
-                    }
-                    else -> if (activeClassId.isNullOrBlank()) {
-                        ui = ui.copy(loadError = true)
-                        return@launch
-                    }
+                count = applyTeacherClass(kodeKelas, namaKelas, count) ?: run {
+                    ui = ui.copy(loadError = true)
+                    return@launch
                 }
             } else {
-                when (val dash = appContainer.waliRepository.dashboard()) {
-                    is ApiResult.Success -> {
-                        val st = dash.data.student
-                        if (activeClassId.isNullOrBlank()) activeClassId = st.classId
-                        if (resolvedRombelName.isNullOrBlank()) resolvedRombelName = st.className
-                        showClassCode(ClassCode.fromServer(st.joinCode))
-                    }
-                    else -> {}
-                }
+                applyWaliClass()
             }
 
             if (ui.loadError) ui = ui.copy(loadError = false)
@@ -183,36 +161,64 @@ class DetailKelasActivity : AppCompatActivity() {
             val classId = activeClassId
             if (!classId.isNullOrBlank()) {
                 loadClassTeachers(classId)
-                if (isTeacherRole) {
-                    val roster = appContainer.classRepository.students(classId)
-                    if (roster is ApiResult.Success) {
-                        count = roster.data.total
-                    }
-                } else {
-                    when (val lb = appContainer.leaderboardRepository.leaderboard(classId)) {
-                        is ApiResult.Success -> {
-                            count = lb.data.podium.size + lb.data.rankings.size
-                        }
-                        else -> {}
-                    }
-                }
-                when (val forumRes = appContainer.forumRepository.threads(classId, subjectCode = activeSubjectCode)) {
-                    is ApiResult.Success -> {
-                        val realThreads = ForumSubjects.resolveFilteredBannerCount(
-                            threads = forumRes.data.threads,
-                            serverTotal = forumRes.data.total,
-                            subjectCode = activeSubjectCode
-                        )
-                        updateForumBanner(realThreads)
-                    }
-                    else -> updateForumBanner(0)
-                }
+                count = loadStudentCount(classId, count)
+                loadForumBanner(classId)
             } else {
                 updateForumBanner(0)
             }
             setupDynamicMeetingSchedule(count)
             updatePesertaBanner(count)
         }
+    }
+
+    /**
+     * Mengisi id, nama dan kode kelas dari daftar kelas guru, lalu mengembalikan jumlah siswanya. Gagal memuat daftar
+     * tidak menghentikan layar selama id kelas sudah ada. Null berarti kelas tidak bisa ditentukan. Tidak ada kelas
+     * pertama sebagai cadangan, karena itu menampilkan kode dan jumlah siswa kelas lain.
+     */
+    private suspend fun applyTeacherClass(kodeKelas: String, namaKelas: String, currentCount: Int): Int? {
+        val teacherClasses = appContainer.classRepository.teacherClasses()
+        if (teacherClasses !is ApiResult.Success) return if (activeClassId.isNullOrBlank()) null else currentCount
+        val match = matchTeacherClass(teacherClasses.data, activeClassId, kodeKelas, namaKelas) ?: return null
+        if (activeClassId.isNullOrBlank()) activeClassId = match.id
+        if (resolvedRombelName.isNullOrBlank()) resolvedRombelName = match.name
+        showClassCode(ClassCode.fromServer(match.joinCode))
+        return match.totalStudents
+    }
+
+    /** Mengisi id, nama dan kode kelas dari dasbor Wali. Gagal memuat membiarkan isi layar apa adanya. */
+    private suspend fun applyWaliClass() {
+        val dash = appContainer.waliRepository.dashboard()
+        if (dash !is ApiResult.Success) return
+        val st = dash.data.student
+        if (activeClassId.isNullOrBlank()) activeClassId = st.classId
+        if (resolvedRombelName.isNullOrBlank()) resolvedRombelName = st.className
+        showClassCode(ClassCode.fromServer(st.joinCode))
+    }
+
+    /** Jumlah siswa dari server, yaitu daftar siswa untuk Guru dan papan peringkat untuk Wali. Gagal mengembalikan [fallback]. */
+    private suspend fun loadStudentCount(classId: String, fallback: Int): Int {
+        if (isTeacherRole) {
+            val roster = appContainer.classRepository.students(classId)
+            return if (roster is ApiResult.Success) roster.data.total else fallback
+        }
+        val lb = appContainer.leaderboardRepository.leaderboard(classId)
+        return if (lb is ApiResult.Success) lb.data.podium.size + lb.data.rankings.size else fallback
+    }
+
+    private suspend fun loadForumBanner(classId: String) {
+        val forumRes = appContainer.forumRepository.threads(classId, subjectCode = activeSubjectCode)
+        if (forumRes !is ApiResult.Success) {
+            updateForumBanner(0)
+            return
+        }
+        updateForumBanner(
+            ForumSubjects.resolveFilteredBannerCount(
+                threads = forumRes.data.threads,
+                serverTotal = forumRes.data.total,
+                subjectCode = activeSubjectCode
+            )
+        )
     }
 
     private fun updateForumBanner(threadCount: Int) {
