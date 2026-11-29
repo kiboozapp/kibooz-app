@@ -2,6 +2,7 @@ package com.nthb.kibooz.ui.wali
 
 import com.nthb.kibooz.R
 import com.nthb.kibooz.data.remote.ApiResult
+import com.nthb.kibooz.data.remote.ERROR_MALFORMED_RESPONSE
 import com.nthb.kibooz.data.remote.WaliHistoryEvent
 import com.nthb.kibooz.data.remote.WaliHistoryResponse
 import com.nthb.kibooz.data.remote.WaliHistoryStudent
@@ -55,6 +56,18 @@ class RiwayatAktivitasWaliBodyTest {
     fun `another failure shows the server message or nothing`() {
         assertEquals(WaliCrossBody.Failed("Gagal"), waliCrossBody(failure(500, "Gagal")))
         assertEquals(WaliCrossBody.Failed(""), waliCrossBody(failure(502, null)))
+    }
+
+    @Test
+    fun `a malformed reply shows no technical message`() {
+        val malformed = ApiResult.Failure(200, ERROR_MALFORMED_RESPONSE, "Response has no data")
+
+        assertEquals(WaliCrossBody.Failed(""), waliCrossBody(malformed))
+    }
+
+    @Test
+    fun `a failure without a status shows no technical message`() {
+        assertEquals(WaliCrossBody.Failed(""), waliCrossBody(failure(0, "Expected BEGIN_OBJECT")))
     }
 
     @Test
