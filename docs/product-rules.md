@@ -36,6 +36,10 @@ Klaim poin sampah dibatasi per hari. Setelah sisa klaim berpoin penuh hari itu h
 
 Aplikasi belum punya notifikasi dorong. Aturannya sudah ditetapkan di PRD (FR-9.8) untuk saat fitur itu dibangun. Notifikasi dorong hanya membawa id percakapan dan id pesan, tanpa teks pesan. Aplikasi mengambil pesannya dari API lalu menampilkannya sebagai notifikasi di perangkat. Jangan menambahkan teks pesan ke muatan notifikasi dorong.
 
+## Laporan crash
+
+Build rilis yang diberi DSN mengirim laporan crash, ANR dan kinerja ke Sentry. Build debug dan build uji tidak pernah mengirim apa pun. Laporan tidak memuat data akun, tangkapan layar, hierarki tampilan, atau isi permintaan. Setiap kejadian membawa versi aplikasi, peran (guru atau wali), konteks perangkat seperti model dan versi Android, serta satu id instalasi acak. Sampel kinerja 5 persen. Pernyataan privasi dan formulir Data Safety di Play Store harus menyebut pengumpulan ini sebelum rilis pertama yang memakai DSN.
+
 ## Tampilan
 
 - Layar yang dipindahkan ke Compose tampil dan berperilaku sama seperti layar XML lama. Perubahan tampilan dikerjakan di pull request tersendiri, seperti di [compose-guide.md](compose-guide.md).

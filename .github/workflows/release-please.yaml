@@ -65,6 +65,8 @@ jobs:
     with:
       # The full name, so that a branch with the name of a tag is never built
       ref: refs/tags/${{ inputs.tag || needs.release-please.outputs.tag_name }}
+      # A repository variable and not a secret, because the DSN ships inside every APK. Empty builds with reporting off.
+      sentry_dsn: ${{ vars.SENTRY_DSN }}
 
   publish:
     name: Sign and publish the release
