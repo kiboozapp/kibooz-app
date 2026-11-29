@@ -46,7 +46,10 @@ android {
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
 
         // DSN Sentry untuk laporan crash, hanya dipakai build rilis. Kosong berarti pelaporan mati: -Pkibooz.sentryDsn=...
-        val sentryDsn = providers.gradleProperty("kibooz.sentryDsn").getOrElse("")
+        val sentryDsn = providers.gradleProperty("kibooz.sentryDsn").getOrElse("").trim()
+        check('"' !in sentryDsn && '\\' !in sentryDsn && '\n' !in sentryDsn) {
+            "kibooz.sentryDsn tidak boleh memuat tanda kutip, garis miring terbalik, atau baris baru"
+        }
         buildConfigField("String", "SENTRY_DSN", "\"$sentryDsn\"")
 
         // Build selain debug harus https agar token dan kata sandi tidak terkirim tanpa enkripsi. Tugas tanpa

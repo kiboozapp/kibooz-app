@@ -51,6 +51,11 @@ jobs:
 
       # The scanners open with the stand-in models, which a release build closes without this property. See
       # docs/MODEL_PLACEHOLDERS.md and drop the property when real models replace them.
+      # A missing or misnamed repository variable would otherwise ship a release with reporting off and say nothing
+      - name: Warn when crash reporting is off
+        if: ${{ inputs.ref != '' && inputs.sentry_dsn == '' }}
+        run: echo "::warning title=Crash reporting off::The repository variable SENTRY_DSN is empty, so this release build sends no crash reports."
+
       - name: Release build
         env:
           SENTRY_DSN: ${{ inputs.sentry_dsn }}

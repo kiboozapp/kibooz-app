@@ -1,27 +1,23 @@
 package com.nthb.kibooz.util
 
+import io.sentry.android.core.SentryAndroidOptions
+
 /** Laporan crash hanya menyala di build rilis yang diberi DSN. Build debug dan build uji tidak pernah mengirim apa pun. */
 internal fun crashReportingEnabled(isDebug: Boolean, dsn: String): Boolean = !isDebug && dsn.isNotBlank()
 
-/** Bagian jalur yang terlihat seperti id (angka, UUID atau kode kelas), diganti supaya tidak ikut terkirim. */
-private val IdSegment = Regex("""^(\d+|[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}|[0-9A-Z]{8,})$""")
-
-private const val ID_PLACEHOLDER = ":id"
+/** Persentase transaksi kinerja yang dikirim. Kecil, karena tiap kejadian ikut dihitung ke kuota Sentry. */
+internal const val TRACES_SAMPLE_RATE = 0.05
 
 /**
- * Membersihkan satu alamat sebelum dikirim sebagai jejak. Query dan fragmen dibuang, dan bagian jalur yang berupa id
- * diganti [ID_PLACEHOLDER]. Host dan nama jalur biasa tetap ada supaya jejaknya masih berguna.
+ * Pengaturan Sentry untuk aplikasi anak. Tidak ada data akun, tangkapan layar, hierarki tampilan, atau isi permintaan.
+ * Yang tetap terkirim adalah bawaan SDK, yaitu jejak crash, jejak aktivitas bawaan, konteks perangkat seperti model
+ * dan versi Android, serta satu id instalasi acak per pemasangan. Aturannya ada di docs/product-rules.md.
  */
-internal fun scrubUrl(url: String): String {
-    val withoutTail = url.substringBefore('#').substringBefore('?')
-    val schemeEnd = withoutTail.indexOf("://")
-    if (schemeEnd < 0) return withoutTail
-    val hostStart = schemeEnd + 3
-    val pathStart = withoutTail.indexOf('/', hostStart)
-    if (pathStart < 0) return withoutTail
-    val head = withoutTail.substring(0, pathStart)
-    val path = withoutTail.substring(pathStart).split('/').joinToString("/") { segment ->
-        if (IdSegment.matches(segment)) ID_PLACEHOLDER else segment
-    }
-    return head + path
+internal fun configureSentry(options: SentryAndroidOptions, dsn: String, versionName: String) {
+    options.dsn = dsn
+    options.release = "com.nthb.kibooz@$versionName"
+    options.isSendDefaultPii = false
+    options.isAttachScreenshot = false
+    options.isAttachViewHierarchy = false
+    options.tracesSampleRate = TRACES_SAMPLE_RATE
 }

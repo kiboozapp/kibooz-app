@@ -1,12 +1,12 @@
 package com.nthb.kibooz.util
 
+import io.sentry.android.core.SentryAndroidOptions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private const val DSN = "https://key@example.ingest.sentry.io/1"
-private const val HOST = "https://kibooz-api.example.org"
 
 class CrashReportingTest {
 
@@ -27,28 +27,25 @@ class CrashReportingTest {
     }
 
     @Test
-    fun `the query and the fragment of a url are dropped`() {
-        assertEquals("$HOST/api/v1/classes", scrubUrl("$HOST/api/v1/classes?token=abc&page=2#top"))
+    fun `the options send no account data screenshots or view hierarchy`() {
+        val options = SentryAndroidOptions()
+
+        configureSentry(options, DSN, "1.2.3")
+
+        assertFalse(options.isSendDefaultPii)
+        assertFalse(options.isAttachScreenshot)
+        assertFalse(options.isAttachViewHierarchy)
     }
 
     @Test
-    fun `numeric uuid and class code segments become placeholders`() {
-        assertEquals("$HOST/api/v1/classes/:id/students", scrubUrl("$HOST/api/v1/classes/XF9AKWYF/students"))
-        assertEquals("$HOST/api/v1/children/:id", scrubUrl("$HOST/api/v1/children/12345"))
-        assertEquals(
-            "$HOST/api/v1/users/:id",
-            scrubUrl("$HOST/api/v1/users/123e4567-e89b-12d3-a456-426614174000")
-        )
-    }
+    fun `the options carry the dsn the release name and a low trace sample rate`() {
+        val options = SentryAndroidOptions()
 
-    @Test
-    fun `plain path names stay readable`() {
-        assertEquals("$HOST/api/v1/leaderboard", scrubUrl("$HOST/api/v1/leaderboard"))
-    }
+        configureSentry(options, DSN, "1.2.3")
 
-    @Test
-    fun `a url without a path or a scheme is returned without its tail`() {
-        assertEquals(HOST, scrubUrl("$HOST?x=1"))
-        assertEquals("/local/path", scrubUrl("/local/path?x=1"))
+        assertEquals(DSN, options.dsn)
+        assertEquals("com.nthb.kibooz@1.2.3", options.release)
+        assertEquals(TRACES_SAMPLE_RATE, options.tracesSampleRate)
+        assertTrue(TRACES_SAMPLE_RATE in 0.0..0.1)
     }
 }
