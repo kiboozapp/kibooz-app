@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.0](https://github.com/kiboozapp/kibooz-app/compare/v0.7.0...v0.8.0) (2026-11-29)
+
+
+### Features
+
+* **app:** name the production environment in crash reports ([70b46cf](https://github.com/kiboozapp/kibooz-app/commit/70b46cfdabe5d2c42f319fb33cb84aec548f423c))
+* **app:** name the production environment in crash reports ([#210](https://github.com/kiboozapp/kibooz-app/issues/210)) ([20bc1db](https://github.com/kiboozapp/kibooz-app/commit/20bc1db963dac53101909b9bb1758a186f59763b))
+
 ## [0.7.0](https://github.com/kiboozapp/kibooz-app/compare/v0.6.0...v0.7.0) (2026-11-29)
 
 
