@@ -8,6 +8,9 @@ internal fun crashReportingEnabled(isDebug: Boolean, dsn: String): Boolean = !is
 /** Persentase transaksi kinerja yang dikirim. Kecil, karena tiap kejadian ikut dihitung ke kuota Sentry. */
 internal const val TRACES_SAMPLE_RATE = 0.05
 
+/** Hanya build rilis yang melapor, jadi semua kejadian diberi lingkungan produksi secara eksplisit, bukan bawaan SDK. */
+internal const val SENTRY_ENVIRONMENT = "production"
+
 /**
  * Pengaturan Sentry untuk aplikasi anak. Tidak ada data akun, tangkapan layar, hierarki tampilan, atau isi permintaan.
  * Yang tetap terkirim adalah bawaan SDK, yaitu jejak crash, jejak aktivitas bawaan, konteks perangkat seperti model
@@ -16,6 +19,7 @@ internal const val TRACES_SAMPLE_RATE = 0.05
 internal fun configureSentry(options: SentryAndroidOptions, dsn: String, versionName: String) {
     options.dsn = dsn
     options.release = "com.nthb.kibooz@$versionName"
+    options.environment = SENTRY_ENVIRONMENT
     options.isSendDefaultPii = false
     options.isAttachScreenshot = false
     options.isAttachViewHierarchy = false

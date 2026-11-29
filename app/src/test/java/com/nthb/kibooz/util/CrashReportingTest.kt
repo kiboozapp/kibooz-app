@@ -48,4 +48,13 @@ class CrashReportingTest {
         assertEquals(TRACES_SAMPLE_RATE, options.tracesSampleRate)
         assertTrue(TRACES_SAMPLE_RATE in 0.0..0.1)
     }
+
+    @Test
+    fun `the options name the production environment explicitly`() {
+        val options = SentryAndroidOptions()
+
+        configureSentry(options, DSN, "1.2.3")
+
+        assertEquals("production", options.environment)
+    }
 }

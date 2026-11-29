@@ -38,7 +38,7 @@ Aplikasi belum punya notifikasi dorong. Aturannya sudah ditetapkan di PRD (FR-9.
 
 ## Laporan crash
 
-Build rilis yang diberi DSN mengirim laporan crash, ANR dan kinerja ke Sentry. Build debug dan build uji tidak pernah mengirim apa pun. Laporan tidak memuat data akun, tangkapan layar, hierarki tampilan, atau isi permintaan. Setiap kejadian membawa versi aplikasi, peran (guru atau wali), konteks perangkat seperti model dan versi Android, serta satu id instalasi acak. Sampel kinerja 5 persen. Pernyataan privasi dan formulir Data Safety di Play Store harus menyebut pengumpulan ini sebelum rilis pertama yang memakai DSN.
+Build rilis yang diberi DSN mengirim laporan crash, ANR dan kinerja ke Sentry. Build debug dan build uji tidak pernah mengirim apa pun. Laporan tidak memuat data akun, tangkapan layar, hierarki tampilan, atau isi permintaan. Setiap kejadian membawa versi aplikasi, lingkungan `production`, peran (guru atau wali), konteks perangkat seperti model dan versi Android, serta satu id instalasi acak. Sampel kinerja 5 persen. Pernyataan privasi dan formulir Data Safety di Play Store harus menyebut pengumpulan ini sebelum rilis pertama yang memakai DSN.
 
 ## Tampilan
 
