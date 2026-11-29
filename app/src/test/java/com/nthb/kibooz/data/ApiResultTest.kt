@@ -4,6 +4,7 @@ import com.nthb.kibooz.data.remote.ApiEnvelope
 import com.nthb.kibooz.data.remote.ApiResult
 import com.nthb.kibooz.data.remote.ERROR_MALFORMED_RESPONSE
 import com.nthb.kibooz.data.remote.EmptyData
+import com.nthb.kibooz.data.remote.isTechnical
 import com.nthb.kibooz.data.remote.safeApiCall
 import com.nthb.kibooz.data.remote.safeApiCallEmpty
 import com.squareup.moshi.Moshi
@@ -14,6 +15,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
 import okhttp3.Headers.Companion.headersOf
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -47,6 +49,14 @@ class ApiResultTest {
         val result = safeApiCall<String>(moshi) { Response.success(ApiEnvelope(true)) }
 
         assertEquals(ERROR_MALFORMED_RESPONSE, (result as ApiResult.Failure).errorCode)
+    }
+
+    @Test
+    fun `only client side failures are technical`() {
+        assertTrue(ApiResult.Failure(0, null, "x").isTechnical())
+        assertTrue(ApiResult.Failure(200, ERROR_MALFORMED_RESPONSE, "x").isTechnical())
+        assertFalse(ApiResult.Failure(500, "SERVER_ERROR", "x").isTechnical())
+        assertFalse(ApiResult.Failure(502, null, null).isTechnical())
     }
 
     @Test

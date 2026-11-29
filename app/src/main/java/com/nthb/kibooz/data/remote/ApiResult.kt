@@ -28,6 +28,9 @@ sealed interface ApiResult<out T> {
 
 const val ERROR_MALFORMED_RESPONSE = "MALFORMED_RESPONSE"
 
+/** Kegagalan yang berasal dari klien (balasan rusak atau tanpa status), jadi [ApiResult.Failure.message] bukan teks untuk pengguna. */
+fun ApiResult.Failure.isTechnical(): Boolean = status == 0 || errorCode == ERROR_MALFORMED_RESPONSE
+
 private class ErrorBody(val message: String?, val errorCode: String?, val details: Map<String, String>?)
 
 /** Menjalankan panggilan Retrofit dan mengubahnya menjadi [ApiResult]. Tidak melempar kecuali dibatalkan. */

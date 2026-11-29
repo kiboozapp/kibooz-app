@@ -32,6 +32,7 @@ import com.nthb.kibooz.R
 import com.nthb.kibooz.data.remote.ApiResult
 import com.nthb.kibooz.data.remote.GuruHistoryEvent
 import com.nthb.kibooz.data.remote.GuruHistoryResponse
+import com.nthb.kibooz.data.remote.isTechnical
 import com.nthb.kibooz.ui.components.HistoryEventCard
 import com.nthb.kibooz.ui.components.KiboozCurvedTitleHeader
 import com.nthb.kibooz.ui.theme.KiboozTheme
@@ -57,12 +58,15 @@ internal sealed interface HistoryBody {
     data class Events(val response: GuruHistoryResponse) : HistoryBody
 }
 
-/** Mengubah balasan server menjadi isi daftar. Status 404 berarti server belum punya riwayat lintas tanggal. */
+/**
+ * Mengubah balasan server menjadi isi daftar. Status 404 berarti server belum punya riwayat lintas tanggal.
+ * Kegagalan teknis memakai pesan kosong, sehingga layar menampilkan teks bawaan dan bukan pesan Inggris dari klien.
+ */
 internal fun historyBody(result: ApiResult<GuruHistoryResponse>): HistoryBody = when (result) {
     is ApiResult.Success ->
         if (result.data.events.isEmpty()) HistoryBody.Empty else HistoryBody.Events(result.data)
     is ApiResult.Failure ->
-        if (result.status == 404) HistoryBody.NotAvailable else HistoryBody.Failed(result.message.orEmpty())
+        if (result.status == 404) HistoryBody.NotAvailable else HistoryBody.Failed(if (result.isTechnical()) "" else result.message.orEmpty())
     is ApiResult.NetworkError -> HistoryBody.Offline
 }
 

@@ -2,6 +2,7 @@ package com.nthb.kibooz.ui.guru
 
 import com.nthb.kibooz.R
 import com.nthb.kibooz.data.remote.ApiResult
+import com.nthb.kibooz.data.remote.ERROR_MALFORMED_RESPONSE
 import com.nthb.kibooz.data.remote.GuruHistoryEvent
 import com.nthb.kibooz.data.remote.GuruHistoryResponse
 import org.junit.Assert.assertEquals
@@ -62,6 +63,18 @@ class GuruHistoryBodyTest {
     @Test
     fun `a failure without a message shows an empty note`() {
         assertEquals(HistoryBody.Failed(""), historyBody(failure(502, null)))
+    }
+
+    @Test
+    fun `a malformed reply shows the default note and not the technical message`() {
+        val malformed = ApiResult.Failure(200, ERROR_MALFORMED_RESPONSE, "Response has no data")
+
+        assertEquals(HistoryBody.Failed(""), historyBody(malformed))
+    }
+
+    @Test
+    fun `a failure without a status shows the default note and not the technical message`() {
+        assertEquals(HistoryBody.Failed(""), historyBody(failure(0, "Expected BEGIN_OBJECT")))
     }
 
     @Test

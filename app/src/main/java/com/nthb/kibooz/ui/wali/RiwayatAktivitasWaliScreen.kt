@@ -45,6 +45,7 @@ import com.nthb.kibooz.data.remote.ApiResult
 import com.nthb.kibooz.data.remote.RecommendedGuidance
 import com.nthb.kibooz.data.remote.WaliHistoryEvent
 import com.nthb.kibooz.data.remote.WaliHistoryResponse
+import com.nthb.kibooz.data.remote.isTechnical
 import com.nthb.kibooz.ui.components.HistoryEventCard
 import com.nthb.kibooz.ui.components.KiboozCurvedTitleHeader
 import com.nthb.kibooz.ui.components.outlinedCard
@@ -98,12 +99,15 @@ internal sealed interface WaliCrossBody {
     data class Events(val events: List<WaliHistoryEvent>) : WaliCrossBody
 }
 
-/** Mengubah balasan server menjadi isi daftar. Status 404 berarti server belum mengaktifkan riwayat lintas tanggal. */
+/**
+ * Mengubah balasan server menjadi isi daftar. Status 404 berarti server belum mengaktifkan riwayat lintas tanggal.
+ * Kegagalan teknis memakai pesan kosong, sehingga layar menampilkan teks bawaan dan bukan pesan Inggris dari klien.
+ */
 internal fun waliCrossBody(result: ApiResult<WaliHistoryResponse>): WaliCrossBody = when (result) {
     is ApiResult.Success ->
         if (result.data.events.isEmpty()) WaliCrossBody.Empty else WaliCrossBody.Events(result.data.events)
     is ApiResult.Failure ->
-        if (result.status == 404) WaliCrossBody.NotAvailable else WaliCrossBody.Failed(result.message.orEmpty())
+        if (result.status == 404) WaliCrossBody.NotAvailable else WaliCrossBody.Failed(if (result.isTechnical()) "" else result.message.orEmpty())
     is ApiResult.NetworkError -> WaliCrossBody.Offline
 }
 
