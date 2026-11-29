@@ -79,7 +79,8 @@ class DetailKelasActivity : AppCompatActivity() {
             onMeeting = ::selectMeeting,
             onModule = ::selectDynamicModule,
             onEditModule = { showModuleFormDialog(it) },
-            onDeleteModule = ::confirmDeleteModule
+            onDeleteModule = ::confirmDeleteModule,
+            onRetry = { loadClassData(currentKodeKelas, currentNamaKelas) }
         )
     }
 
@@ -141,18 +142,22 @@ class DetailKelasActivity : AppCompatActivity() {
                 if (isTeacherRole) 0 else 1
             }
             if (isTeacherRole) {
-                val teacherClasses = appContainer.classRepository.teacherClasses()
-                if (teacherClasses is ApiResult.Success) {
-                    val match = teacherClasses.data.firstOrNull {
-                        (!activeClassId.isNullOrBlank() && it.id == activeClassId) ||
-                            (it.joinCode.isNotBlank() && it.joinCode.equals(kodeKelas, ignoreCase = true)) ||
-                            it.name.equals(namaKelas, ignoreCase = true)
-                    } ?: teacherClasses.data.firstOrNull()
-                    if (activeClassId.isNullOrBlank()) activeClassId = match?.id
-                    if (match != null) {
+                when (val teacherClasses = appContainer.classRepository.teacherClasses()) {
+                    is ApiResult.Success -> {
+                        val match = matchTeacherClass(teacherClasses.data, activeClassId, kodeKelas, namaKelas)
+                        if (match == null) {
+                            // Tanpa kelas pertama sebagai cadangan, karena itu menampilkan kode dan jumlah siswa kelas lain
+                            ui = ui.copy(loadError = true)
+                            return@launch
+                        }
+                        if (activeClassId.isNullOrBlank()) activeClassId = match.id
                         if (resolvedRombelName.isNullOrBlank()) resolvedRombelName = match.name
                         showClassCode(ClassCode.fromServer(match.joinCode))
                         count = match.totalStudents
+                    }
+                    else -> if (activeClassId.isNullOrBlank()) {
+                        ui = ui.copy(loadError = true)
+                        return@launch
                     }
                 }
             } else {
@@ -167,6 +172,7 @@ class DetailKelasActivity : AppCompatActivity() {
                 }
             }
 
+            if (ui.loadError) ui = ui.copy(loadError = false)
             resolvedRombelName?.let { className ->
                 ui = ui.copy(title = className, forumTitle = ForumSubjects.bannerTitle(className, activeSubjectCode))
             }

@@ -1,6 +1,7 @@
 package com.nthb.kibooz.ui.guru
 
 import com.nthb.kibooz.R
+import com.nthb.kibooz.data.remote.ClassSummary
 import com.nthb.kibooz.data.remote.ModuleItem
 import java.util.Calendar
 import org.junit.Assert.assertEquals
@@ -101,5 +102,53 @@ class DetailKelasLogicTest {
         assertTrue(isModuleSelected(ongoing, null))
         assertTrue(isModuleSelected(done, ID_A))
         assertFalse(isModuleSelected(done, ID_B))
+    }
+
+    private fun classOf(id: String, name: String, joinCode: String = "") = ClassSummary(
+        id = id,
+        name = name,
+        gradeLevel = "2",
+        schoolName = "SD",
+        academicYear = "2026/2027",
+        joinCode = joinCode,
+        joinOpen = true,
+        totalStudents = 3,
+        createdAt = "2026-07-01T00:00:00Z"
+    )
+
+    @Test
+    fun `a class is matched by its id first`() {
+        val classes = listOf(classOf("c1", "Kelas 2A", "AB12CD"), classOf("c2", "Kelas 2B", "EF34GH"))
+
+        assertEquals("c2", matchTeacherClass(classes, "c2", "", "")?.id)
+    }
+
+    @Test
+    fun `a class is matched by its join code when the id is unknown`() {
+        val classes = listOf(classOf("c1", "Kelas 2A", "AB12CD"), classOf("c2", "Kelas 2B", "EF34GH"))
+
+        assertEquals("c2", matchTeacherClass(classes, null, "ef34gh", "")?.id)
+    }
+
+    @Test
+    fun `a class is matched by its name as the last resort`() {
+        val classes = listOf(classOf("c1", "Kelas 2A"), classOf("c2", "Kelas 2B"))
+
+        assertEquals("c2", matchTeacherClass(classes, "", "", "kelas 2b")?.id)
+    }
+
+    @Test
+    fun `an unknown class is not replaced by the first class`() {
+        val classes = listOf(classOf("c1", "Kelas 2A", "AB12CD"))
+
+        assertNull(matchTeacherClass(classes, "gone", "ZZ99ZZ", "Kelas 9"))
+        assertNull(matchTeacherClass(emptyList(), "c1", "AB12CD", "Kelas 2A"))
+    }
+
+    @Test
+    fun `a blank join code never matches a blank code of another class`() {
+        val classes = listOf(classOf("c1", "Kelas 2A", ""))
+
+        assertNull(matchTeacherClass(classes, null, "", "Kelas 9"))
     }
 }
