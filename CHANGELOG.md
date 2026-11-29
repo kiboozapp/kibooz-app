@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.6.0](https://github.com/kiboozapp/kibooz-app/compare/v0.5.0...v0.6.0) (2026-11-29)
+
+
+### Features
+
+* **guru:** rewrite the class forum screen in Compose ([207af37](https://github.com/kiboozapp/kibooz-app/commit/207af3788807e099240f4b954af6b1bd9c8ad6f5))
+* **guru:** rewrite the class forum screen in Compose ([#182](https://github.com/kiboozapp/kibooz-app/issues/182)) ([3943c69](https://github.com/kiboozapp/kibooz-app/commit/3943c69d8962b643619c672608cc3a85aad4cbc9))
+* **guru:** rewrite the class participants screen in Compose ([fd85285](https://github.com/kiboozapp/kibooz-app/commit/fd852850543ba0ac493462b2b78e78378b5783ec))
+* **guru:** rewrite the class participants screen in Compose ([#183](https://github.com/kiboozapp/kibooz-app/issues/183)) ([d0b7206](https://github.com/kiboozapp/kibooz-app/commit/d0b7206e6ceae3b00996c342b4b8ced5e04d867b))
+* **location:** rewrite the location picker screen in Compose ([167ade3](https://github.com/kiboozapp/kibooz-app/commit/167ade3716c8f39144567dacbe87a31b0e7d541a))
+* **location:** rewrite the location picker screen in Compose ([#181](https://github.com/kiboozapp/kibooz-app/issues/181)) ([a058873](https://github.com/kiboozapp/kibooz-app/commit/a05887331708471ac8b17fd940b04c263cfe1ba3))
+* **wali:** rewrite the activity history screen in Compose ([#179](https://github.com/kiboozapp/kibooz-app/issues/179)) ([aa6a8c4](https://github.com/kiboozapp/kibooz-app/commit/aa6a8c4a3f46b9e5cb923260ceaefda82e88a61e))
+
+
+### Bug Fixes
+
+* **guru:** drop the duplicate click label of the forum send button ([131e263](https://github.com/kiboozapp/kibooz-app/commit/131e263c329c693ba05a9e23ca05baa62a181408))
+* **guru:** fall back to the header title in the NISN summary and drop the pill ripple ([6e03f06](https://github.com/kiboozapp/kibooz-app/commit/6e03f0677498a48ccf3a814e2149eb4e09f8ba32))
+* **location:** name the search field, keep auto-correct off and clip long addresses like the XML ([664917f](https://github.com/kiboozapp/kibooz-app/commit/664917f00e33069a1280a4a15cc0c2ab249789f0))
+
 ## [0.5.0](https://github.com/kiboozapp/kibooz-app/compare/v0.4.0...v0.5.0) (2026-11-29)
 
 
