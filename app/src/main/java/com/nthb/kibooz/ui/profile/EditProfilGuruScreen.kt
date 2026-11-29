@@ -294,7 +294,7 @@ private fun MapButton(enabled: Boolean, onClick: () -> Unit) {
 }
 
 /**
- * Isian dengan label di atasnya, sama dengan `bg_input_field`. Isian [locked] hanya dibaca dan berwarna redup.
+ * Isian dengan label di atasnya, putih dengan garis tepi 1,5dp dan sudut 16dp. Isian [locked] hanya dibaca dan berwarna redup.
  * [errorText] tampil sebagai teks di bawah isian, jadi galat tidak hanya terlihat dari warna garis tepi.
  */
 @Composable
