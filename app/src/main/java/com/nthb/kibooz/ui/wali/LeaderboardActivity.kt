@@ -63,6 +63,9 @@ class LeaderboardActivity : AppCompatActivity() {
     /** True selama podium sedang tampil, supaya animasi hanya diputar saat data berganti dari kosong ke ada. */
     private var podiumShown = false
 
+    // Data yang terakhir dilihat, untuk mengenali muat ulang yang berhasil
+    private var lastData: Any? = null
+
     private var ui by mutableStateOf(LeaderboardUi(period = LeaderboardPeriod.SEMESTER))
 
     // Konfetti memakai timer sendiri dan bukan bagian dari Compose, jadi dimiliki activity
@@ -174,6 +177,12 @@ class LeaderboardActivity : AppCompatActivity() {
             highlightName = intent.getStringExtra(EXTRA_HIGHLIGHT_NAME),
             podiumPlay = play
         )
+
+        if (shouldDismissError(lastData, data, state.error)) {
+            // Muat ulang berhasil, jadi pesan galat lama yang masih menunggu tidak berlaku lagi
+            snackbarJob?.cancel()
+        }
+        lastData = data
 
         state.error?.let { message ->
             snackbarJob?.cancel()
