@@ -61,7 +61,7 @@ jobs:
       - name: Download Vale
         env:
           # renovate: datasource=github-releases depName=errata-ai/vale
-          VALE_VERSION: 3.28.1
+          VALE_VERSION: 3.29.0
           VALE_SHA256: 068954ad869ebec24b8dec6ebcd1cbb1fd5f5a83e966a35baedfae8b2cdc093a
         run: |
           set -euo pipefail
