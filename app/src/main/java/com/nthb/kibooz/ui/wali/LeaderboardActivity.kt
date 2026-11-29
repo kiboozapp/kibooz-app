@@ -1,36 +1,38 @@
 package com.nthb.kibooz.ui.wali
 
-import android.content.res.ColorStateList
-import android.graphics.Color
 import android.os.Bundle
-import android.view.LayoutInflater
-import android.widget.TextView
+import android.view.View
+import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
-import androidx.core.view.isInvisible
-import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import com.google.android.material.snackbar.Snackbar
 import com.nthb.kibooz.R
 import com.nthb.kibooz.appContainer
 import com.nthb.kibooz.data.remote.LeaderboardPeriod
 import com.nthb.kibooz.data.remote.RankEntry
 import com.nthb.kibooz.data.session.Role
-import com.nthb.kibooz.databinding.ActivityLeaderboardBinding
-import com.nthb.kibooz.databinding.ItemRankingRowBinding
 import com.nthb.kibooz.ui.common.animationsEnabled
-import com.nthb.kibooz.ui.guru.bindClassSwitcher
-import com.nthb.kibooz.util.InsetsUtil
+import com.nthb.kibooz.ui.guru.resolveSelectedClass
+import com.nthb.kibooz.ui.guru.showGuruClassPickerDialog
+import com.nthb.kibooz.ui.theme.KiboozTheme
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import nl.dionsegijn.konfetti.core.Angle
 import nl.dionsegijn.konfetti.core.Party
 import nl.dionsegijn.konfetti.core.Position
 import nl.dionsegijn.konfetti.core.emitter.Emitter
 import nl.dionsegijn.konfetti.core.models.Shape
+import nl.dionsegijn.konfetti.xml.KonfettiView
 
 /**
  * Papan peringkat kelas. Bawaannya poin semester yang berjalan, dan tab di atas mengganti rentangnya ke hari,
@@ -38,7 +40,6 @@ import nl.dionsegijn.konfetti.core.models.Shape
  */
 class LeaderboardActivity : AppCompatActivity() {
 
-    private val binding by lazy { ActivityLeaderboardBinding.inflate(layoutInflater) }
     private val viewModel: LeaderboardViewModel by viewModels {
         val user = sessionUser()
         val extraClassId = intent.getStringExtra(EXTRA_CLASS_ID)
@@ -58,10 +59,28 @@ class LeaderboardActivity : AppCompatActivity() {
         )
     }
 
-    private lateinit var podiumAnimator: PodiumAnimator
-
     /** True selama podium sedang tampil, supaya animasi hanya diputar saat data berganti dari kosong ke ada. */
     private var podiumShown = false
+
+    private var ui by mutableStateOf(LeaderboardUi(period = LeaderboardPeriod.SEMESTER))
+
+    // Konfetti memakai timer sendiri dan bukan bagian dari Compose, jadi dimiliki activity dan dipasang di layar
+    private val konfetti by lazy {
+        KonfettiView(this).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
+    }
+
+    private val snackbarHostState = SnackbarHostState()
+    private var snackbarJob: Job? = null
+
+    // Dibuat sekali, supaya layar tidak menggambar ulang isinya hanya karena objek aksi baru
+    private val actions by lazy {
+        LeaderboardActions(
+            onBack = ::finish,
+            onPeriod = viewModel::selectPeriod,
+            onSwitcher = ::pickClass,
+            onPodiumFinished = ::celebrateIfChildOnPodium
+        )
+    }
 
     private fun sessionUser() = appContainer.authRepository.session.value?.user
 
@@ -69,27 +88,21 @@ class LeaderboardActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(binding.root)
 
-        InsetsUtil.applySystemBarInsets(
-            root = binding.clRootLeaderboard,
-            headerView = binding.clTopBar
-        )
-
-        binding.ivBack.setOnClickListener { finish() }
-
-        podiumAnimator = PodiumAnimator(
-            slots = listOf(
-                PodiumAnimator.Slot(binding.podiumRank1, binding.cardAvatarRank1, binding.tvPoinRank1),
-                PodiumAnimator.Slot(binding.podiumRank2, binding.cardAvatarRank2, binding.tvPoinRank2),
-                PodiumAnimator.Slot(binding.podiumRank3, binding.cardAvatarRank3, binding.tvPoinRank3)
-            ),
-            crown = binding.ivCrown
-        )
         // Setelah layar diputar, data yang sama masih ada di ViewModel, jadi podium tidak dianimasikan ulang
         podiumShown = savedInstanceState != null && viewModel.state.value.data != null
 
-        periodTabs.forEach { (period, tab) -> tab.setOnClickListener { viewModel.selectPeriod(period) } }
+        setContent {
+            KiboozTheme {
+                LeaderboardScreen(
+                    ui = ui,
+                    konfetti = konfetti,
+                    avatarLoader = appContainer.avatarLoader,
+                    snackbarHostState = snackbarHostState,
+                    actions = actions
+                )
+            }
+        }
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -112,121 +125,72 @@ class LeaderboardActivity : AppCompatActivity() {
         if (!viewModel.state.value.loading) viewModel.load()
     }
 
-    override fun onDestroy() {
-        podiumAnimator.cancel()
-        super.onDestroy()
+    private fun pickClass() {
+        val state = viewModel.state.value
+        val userId = sessionUser()?.id
+        val activeId = resolveSelectedClass(state.classes, state.selectedClassId)?.id ?: state.selectedClassId
+        showGuruClassPickerDialog(this, state.classes, activeId) { chosen ->
+            appContainer.guruClassSelection.select(userId, chosen.id)
+            viewModel.selectClass(chosen.id)
+        }
     }
 
-    private val periodTabs: Map<LeaderboardPeriod, TextView>
-        get() = mapOf(
-            LeaderboardPeriod.SEMESTER to binding.tabSemester,
-            LeaderboardPeriod.TODAY to binding.tabHariIni,
-            LeaderboardPeriod.WEEK to binding.tabMingguIni,
-            LeaderboardPeriod.MONTH to binding.tabBulanIni
-        )
-
     private fun render(state: LeaderboardState) {
-        if (isGuru) {
+        val switcher = if (isGuru) {
             val userId = sessionUser()?.id
             if (!state.selectedClassId.isNullOrBlank() && appContainer.guruClassSelection.current(userId) == null) {
                 appContainer.guruClassSelection.select(userId, state.selectedClassId)
             }
-            bindClassSwitcher(
-                container = binding.cardClassSwitcher,
-                labelView = binding.tvSelectedClass,
-                actionView = binding.tvSwitchClassBadge,
-                classes = state.classes,
-                selectedClassId = state.selectedClassId
-            ) { chosen ->
-                appContainer.guruClassSelection.select(userId, chosen.id)
-                viewModel.selectClass(chosen.id)
+            switcherUi(state.classes, state.selectedClassId) { name, students ->
+                getString(R.string.guru_kelas_ringkas, name, students)
             }
         } else {
-            binding.cardClassSwitcher.isVisible = false
+            null
         }
-
-        showPeriod(state.period)
 
         val data = state.data
-        if (data != null) {
-            showPodium(data.podium)
-            showRankings(state.allRanks)
-            binding.tvEmpty.isVisible = state.empty
-        }
         // Reload saat kembali ke layar ini tidak mengosongkan data, jadi tidak memutar ulang. Ganti tab atau kelas
         // mengosongkan data dulu di ViewModel, sehingga podium yang baru ikut dianimasikan.
+        var play = ui.podiumPlay
         if (data != null && !podiumShown) {
             podiumShown = true
-            animatePodium(data.podium)
+            play += 1
         } else if (data == null && podiumShown) {
             podiumShown = false
-            podiumAnimator.cancel()
-            binding.konfettiView.stopGracefully()
+            konfetti.stopGracefully()
         }
-        // Tanpa data, misalnya saat rentang baru dimuat, daftar lama tidak boleh terlihat di bawah tab yang baru
-        binding.llPodiumSection.isInvisible = data == null
-        binding.cardBottomSheetLeaderboard.isInvisible = data == null
 
-        state.error?.let {
-            Snackbar.make(binding.root, it, Snackbar.LENGTH_INDEFINITE)
-                .setAction(R.string.coba_lagi) { viewModel.load() }
-                .show()
+        ui = LeaderboardUi(
+            period = state.period,
+            switcher = switcher,
+            // Tanpa data, misalnya saat rentang baru dimuat, daftar lama tidak boleh terlihat di bawah tab yang baru
+            podium = data?.podium,
+            rows = if (data != null) state.allRanks else emptyList(),
+            empty = data != null && state.empty,
+            highlightName = intent.getStringExtra(EXTRA_HIGHLIGHT_NAME),
+            podiumPlay = play
+        )
+
+        state.error?.let { message ->
+            snackbarJob?.cancel()
+            snackbarJob = lifecycleScope.launch {
+                val result = snackbarHostState.showSnackbar(
+                    message = getString(message),
+                    actionLabel = getString(R.string.coba_lagi),
+                    duration = SnackbarDuration.Indefinite
+                )
+                if (result == SnackbarResult.ActionPerformed) viewModel.load()
+            }
             viewModel.errorShown()
         }
-    }
-
-    private fun showPeriod(selected: LeaderboardPeriod) {
-        periodTabs.forEach { (period, tab) ->
-            val active = period == selected
-            tab.setBackgroundResource(if (active) R.drawable.bg_leaderboard_tab_active else 0)
-            tab.setTextColor(if (active) Color.WHITE else INACTIVE_TAB_COLOR)
-        }
-        binding.tvTitleBar.setText(
-            when (selected) {
-                LeaderboardPeriod.SEMESTER -> R.string.leaderboard_judul
-                LeaderboardPeriod.TODAY -> R.string.leaderboard_judul_hari
-                LeaderboardPeriod.WEEK -> R.string.leaderboard_judul_minggu
-                LeaderboardPeriod.MONTH -> R.string.leaderboard_judul_bulan
-            }
-        )
-    }
-
-    /** Juara yang belum ada disembunyikan, kelas kecil bisa punya kurang dari tiga anak. */
-    private fun showPodium(podium: List<RankEntry>) {
-        val slots = listOf(
-            listOf(binding.podiumRank1, binding.tvNameRank1, binding.tvPoinRank1, binding.ivAvatarRank1),
-            listOf(binding.podiumRank2, binding.tvNameRank2, binding.tvPoinRank2, binding.ivAvatarRank2),
-            listOf(binding.podiumRank3, binding.tvNameRank3, binding.tvPoinRank3, binding.ivAvatarRank3)
-        )
-        slots.forEachIndexed { index, views ->
-            val container = views[0]
-            val name = views[1] as TextView
-            val points = views[2] as TextView
-            val avatar = views[3] as android.widget.ImageView
-            val entry = podium.getOrNull(index)
-            container.isVisible = entry != null
-            if (entry != null) {
-                name.text = entry.studentName
-                points.text = getString(R.string.leaderboard_poin, entry.points)
-                appContainer.avatarLoader.load(avatar, entry.avatarUrl, R.drawable.img_avatar_siswa)
-            }
-        }
-        binding.ivCrown.isVisible = podium.isNotEmpty()
-    }
-
-    private fun animatePodium(podium: List<RankEntry>) {
-        podiumAnimator.play(
-            points = podium.map { it.points },
-            formatPoints = { getString(R.string.leaderboard_poin, it) },
-            onFinished = { celebrateIfChildOnPodium(podium) }
-        )
     }
 
     /**
      * Confetti hanya untuk Wali yang anaknya masuk 3 besar. Guru tidak mengirim nama sorotan, jadi tidak pernah melihatnya.
      * Konfetti memakai timer sendiri dan tidak ikut setelan animasi perangkat, sehingga dicek manual di sini.
      */
-    private fun celebrateIfChildOnPodium(podium: List<RankEntry>) {
+    private fun celebrateIfChildOnPodium() {
+        val podium = ui.podium.orEmpty()
         if (!podium.hasStudent(intent.getStringExtra(EXTRA_HIGHLIGHT_NAME)) || !animationsEnabled()) return
 
         val colors = listOf(
@@ -241,7 +205,7 @@ class LeaderboardActivity : AppCompatActivity() {
         // Hujan confetti dari sepanjang tepi atas layar. Jumlah diatur dengan perSecond(), bukan max(n): Konfetti
         // menghitung max(n) dengan pembagian bulat, dan jika n lebih besar dari durasi dalam ms hasilnya 0, lalu partikel
         // dibuat tanpa batas sampai aplikasi kehabisan memori.
-        binding.konfettiView.start(
+        konfetti.start(
             Party(
                 angle = Angle.BOTTOM,
                 spread = 45,
@@ -257,37 +221,7 @@ class LeaderboardActivity : AppCompatActivity() {
         )
     }
 
-    /**
-     * Daftar semua siswa di bawah podium, termasuk tiga besar. Baris anak milik Wali disorot. Balasan server tidak
-     * membawa id siswa, jadi barisnya dikenali dari nama, dan dua anak sekelas dengan nama yang persis sama ikut tersorot.
-     */
-    private fun showRankings(entries: List<RankEntry>) {
-        val highlight = intent.getStringExtra(EXTRA_HIGHLIGHT_NAME)
-        val rows = binding.llRankings
-        rows.removeAllViews()
-        binding.tvRankingsTitle.isVisible = entries.isNotEmpty()
-
-        entries.forEach { entry ->
-            val row = ItemRankingRowBinding.inflate(LayoutInflater.from(this), rows, false)
-            val isMine = highlight != null && entry.studentName == highlight
-
-            row.tvRank.text = entry.rank.toString()
-            row.tvName.text = if (isMine) getString(R.string.leaderboard_anakmu, entry.studentName) else entry.studentName
-            row.tvPoints.text = getString(R.string.leaderboard_poin, entry.points)
-            appContainer.avatarLoader.load(row.ivAvatar, entry.avatarUrl, R.drawable.img_avatar_siswa)
-            if (isMine) {
-                row.root.backgroundTintList = ColorStateList.valueOf(HIGHLIGHT_ROW_COLOR)
-            }
-            rows.addView(row.root)
-        }
-    }
-
     companion object {
-        private val INACTIVE_TAB_COLOR = Color.parseColor("#C7B4F5")
-
-        /** Soft Lilac dari palet desain, latar baris anak milik Wali. */
-        private val HIGHLIGHT_ROW_COLOR = Color.parseColor("#EFEBFF")
-
         /** Id kelas yang ditampilkan. Tanpa extra ini server memilih kelas anak yang berlaku. */
         const val EXTRA_CLASS_ID = "CLASS_ID"
 
