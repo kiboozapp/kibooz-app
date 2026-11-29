@@ -1,6 +1,7 @@
 package com.nthb.kibooz.ui.guru
 
 import com.nthb.kibooz.R
+import com.nthb.kibooz.data.remote.ClassSummary
 import com.nthb.kibooz.data.remote.ModuleItem
 import java.util.Calendar
 import org.junit.Assert.assertEquals
@@ -17,6 +18,13 @@ private const val LABEL_SELESAI = "Selesai"
 private const val ID_A = "a"
 private const val ID_B = "b"
 private const val EMPTY = ""
+private const val NAME_2A = "Kelas 2A"
+private const val NAME_2B = "Kelas 2B"
+private const val CODE_2A = "AB12CD"
+private const val CODE_2B = "EF34GH"
+private const val ID_C1 = "c1"
+private const val ID_C2 = "c2"
+private const val GONE_ID = "gone"
 
 class DetailKelasLogicTest {
 
@@ -101,5 +109,74 @@ class DetailKelasLogicTest {
         assertTrue(isModuleSelected(ongoing, null))
         assertTrue(isModuleSelected(done, ID_A))
         assertFalse(isModuleSelected(done, ID_B))
+    }
+
+    private fun classOf(id: String, name: String, joinCode: String = EMPTY) = ClassSummary(
+        id = id,
+        name = name,
+        gradeLevel = "2",
+        schoolName = "SD",
+        academicYear = "2026/2027",
+        joinCode = joinCode,
+        joinOpen = true,
+        totalStudents = 3,
+        createdAt = "2026-07-01T00:00:00Z"
+    )
+
+    @Test
+    fun `a class is matched by its id first`() {
+        val classes = listOf(classOf(ID_C1, NAME_2A, CODE_2A), classOf(ID_C2, NAME_2B, CODE_2B))
+
+        assertEquals(ID_C2, matchTeacherClass(classes, ID_C2, EMPTY, EMPTY)?.id)
+    }
+
+    @Test
+    fun `the id wins over a code or a name that belongs to an earlier class`() {
+        val classes = listOf(classOf(ID_C1, NAME_2A, CODE_2A), classOf(ID_C2, NAME_2B, CODE_2B))
+
+        assertEquals(ID_C2, matchTeacherClass(classes, ID_C2, CODE_2A, NAME_2A)?.id)
+    }
+
+    @Test
+    fun `an unknown id is an error even when another class has the same name or code`() {
+        val classes = listOf(classOf(ID_C1, NAME_2A, CODE_2A))
+
+        assertNull(matchTeacherClass(classes, GONE_ID, CODE_2A, NAME_2A))
+    }
+
+    @Test
+    fun `the join code is tried before the name when there is no id`() {
+        val classes = listOf(classOf(ID_C1, NAME_2B), classOf(ID_C2, NAME_2A, CODE_2A))
+
+        assertEquals(ID_C2, matchTeacherClass(classes, null, CODE_2A, NAME_2B)?.id)
+    }
+
+    @Test
+    fun `a class is matched by its join code when the id is unknown`() {
+        val classes = listOf(classOf(ID_C1, NAME_2A, CODE_2A), classOf(ID_C2, NAME_2B, CODE_2B))
+
+        assertEquals(ID_C2, matchTeacherClass(classes, null, "ef34gh", EMPTY)?.id)
+    }
+
+    @Test
+    fun `a class is matched by its name as the last resort`() {
+        val classes = listOf(classOf(ID_C1, NAME_2A), classOf(ID_C2, NAME_2B))
+
+        assertEquals(ID_C2, matchTeacherClass(classes, EMPTY, EMPTY, "kelas 2b")?.id)
+    }
+
+    @Test
+    fun `an unknown class is not replaced by the first class`() {
+        val classes = listOf(classOf(ID_C1, NAME_2A, CODE_2A))
+
+        assertNull(matchTeacherClass(classes, GONE_ID, "ZZ99ZZ", "Kelas 9"))
+        assertNull(matchTeacherClass(emptyList(), ID_C1, CODE_2A, NAME_2A))
+    }
+
+    @Test
+    fun `a blank join code never matches a blank code of another class`() {
+        val classes = listOf(classOf(ID_C1, NAME_2A, EMPTY))
+
+        assertNull(matchTeacherClass(classes, null, EMPTY, "Kelas 9"))
     }
 }

@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
 import com.nthb.kibooz.R
+import com.nthb.kibooz.data.remote.ClassSummary
 import com.nthb.kibooz.data.remote.ModuleItem
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -134,3 +135,14 @@ internal fun defaultSelectedModule(modules: List<ModuleItem>): String? =
 /** Modul yang sedang berlangsung selalu tampil terpilih, di samping modul yang diketuk. */
 internal fun isModuleSelected(module: ModuleItem, selectedId: String?): Boolean =
     module.id == selectedId || module.status == STATUS_ONGOING
+
+/**
+ * Kelas milik guru yang sedang dibuka. Bila id ada, hanya id yang dicocokkan, supaya kode atau nama kelas lain tidak
+ * menggantikannya. Tanpa id, kode gabung dicoba dulu, lalu nama. Tidak ada kelas pertama sebagai cadangan, karena itu
+ * menampilkan data kelas lain. Null berarti kelas tidak ditemukan.
+ */
+internal fun matchTeacherClass(classes: List<ClassSummary>, classId: String?, joinCode: String, className: String): ClassSummary? {
+    if (!classId.isNullOrBlank()) return classes.firstOrNull { it.id == classId }
+    return classes.firstOrNull { it.joinCode.isNotBlank() && it.joinCode.equals(joinCode, ignoreCase = true) }
+        ?: classes.firstOrNull { it.name.equals(className, ignoreCase = true) }
+}

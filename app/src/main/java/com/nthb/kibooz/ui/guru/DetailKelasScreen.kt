@@ -55,6 +55,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -97,7 +98,8 @@ internal data class DetailState(
     val meetingLines: List<String> = List(MEETING_COUNT) { "" },
     val selectedMeeting: Int = 3,
     val modules: List<ModuleItem> = emptyList(),
-    val selectedModuleId: String? = null
+    val selectedModuleId: String? = null,
+    val loadError: Boolean = false
 )
 
 /** Yang bisa dilakukan di layar ini. [onMeeting] menerima nomor pertemuan bawaan 1 sampai 4. */
@@ -114,7 +116,8 @@ internal data class DetailActions(
     val onMeeting: (Int) -> Unit,
     val onModule: (ModuleItem) -> Unit,
     val onEditModule: (ModuleItem) -> Unit,
-    val onDeleteModule: (ModuleItem) -> Unit
+    val onDeleteModule: (ModuleItem) -> Unit,
+    val onRetry: () -> Unit
 )
 
 @Composable
@@ -124,6 +127,10 @@ internal fun DetailKelasScreen(state: DetailState, actions: DetailActions) {
     Box(Modifier.fillMaxSize().background(colorResource(R.color.kibooz_background)).windowInsetsPadding(bottomInsets)) {
         Column(Modifier.fillMaxSize()) {
             Header(state, actions)
+            if (state.loadError) {
+                LoadError(actions.onRetry, Modifier.weight(1f))
+                return@Column
+            }
             Column(
                 Modifier
                     .weight(1f)
@@ -175,7 +182,7 @@ internal fun DetailKelasScreen(state: DetailState, actions: DetailActions) {
                 }
             }
         }
-        if (state.isTeacher) {
+        if (state.isTeacher && !state.loadError) {
             // Bantalan root sudah menambahkan inset bawah satu kali, jadi tombol cukup memakai margin tetapnya
             ExtendedFloatingActionButton(
                 onClick = actions.onAddModule,
@@ -193,12 +200,40 @@ internal fun DetailKelasScreen(state: DetailState, actions: DetailActions) {
     }
 }
 
+/** Pesan saat kelas yang dibuka tidak ditemukan atau tidak bisa dimuat, dengan tombol coba lagi. */
+@Composable
+private fun LoadError(onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier.fillMaxWidth().padding(horizontal = 32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = stringResource(R.string.detail_ui_kelas_gagal),
+            color = colorResource(R.color.kibooz_text_muted),
+            fontSize = 14.sp,
+            textAlign = TextAlign.Center
+        )
+        Button(
+            onClick = onRetry,
+            modifier = Modifier.padding(top = 16.dp).heightIn(min = 48.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = colorResource(R.color.kibooz_primary_purple),
+                contentColor = Color.White
+            )
+        ) {
+            Text(stringResource(R.string.coba_lagi))
+        }
+    }
+}
+
 @Composable
 private fun Header(state: DetailState, actions: DetailActions) {
     val gradient = Brush.horizontalGradient(
         listOf(colorResource(R.color.kibooz_topbar_start), colorResource(R.color.kibooz_topbar_end))
     )
-    val shareVisible = state.isTeacher && state.code.isNotBlank()
+    // Saat kelas tidak ditemukan, berbagi kode dan daftar peserta tidak punya kelas yang dituju
+    val shareVisible = state.isTeacher && state.code.isNotBlank() && !state.loadError
     Box(
         Modifier
             .fillMaxWidth()
@@ -239,7 +274,9 @@ private fun Header(state: DetailState, actions: DetailActions) {
                 HeaderIcon(R.drawable.ic_share, stringResource(R.string.detail_ui_bagikan_cd), 5.dp, actions.onShare)
                 Spacer(Modifier.size(6.dp))
             }
-            HeaderIcon(R.drawable.ic_menu, stringResource(R.string.detail_ui_daftar_peserta_cd), 4.dp, actions.onPeserta)
+            if (!state.loadError) {
+                HeaderIcon(R.drawable.ic_menu, stringResource(R.string.detail_ui_daftar_peserta_cd), 4.dp, actions.onPeserta)
+            }
         }
     }
 }
@@ -621,7 +658,7 @@ private fun previewState(modules: List<ModuleItem>) = DetailState(
     selectedModuleId = "2"
 )
 
-private val NoActions = DetailActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+private val NoActions = DetailActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
 
 @Preview(showBackground = true, heightDp = 1000)
 @Composable
