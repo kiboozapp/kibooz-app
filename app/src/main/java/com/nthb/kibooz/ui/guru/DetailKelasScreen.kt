@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -69,7 +71,6 @@ private val BadgeShape = RoundedCornerShape(14.dp)
 private val ChipShape = RoundedCornerShape(12.dp)
 private val CardShape = RoundedCornerShape(16.dp)
 private val Green = Color(0xFF4CAF50)
-private val Muted = Color(0xFF75718E)
 private val ModuleTitleColor = Color(0xFF242038)
 private val ModuleDescColor = Color(0xFF57536E)
 private val ChipEdit = Color(0xFFF1EEFD)
@@ -119,7 +120,7 @@ internal data class DetailActions(
 @Composable
 internal fun DetailKelasScreen(state: DetailState, actions: DetailActions) {
     // Sama seperti InsetsUtil di layar XML, root diberi bantalan bilah navigasi atau keyboard yang lebih besar
-    val bottomInsets = WindowInsets.navigationBars.union(WindowInsets.ime)
+    val bottomInsets = WindowInsets.navigationBars.union(WindowInsets.ime).only(WindowInsetsSides.Bottom)
     Box(Modifier.fillMaxSize().background(colorResource(R.color.kibooz_background)).windowInsetsPadding(bottomInsets)) {
         Column(Modifier.fillMaxSize()) {
             Header(state, actions)
@@ -188,7 +189,7 @@ internal fun DetailKelasScreen(state: DetailState, actions: DetailActions) {
                 contentColor = Color.White,
                 elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 8.dp)
             ) {
-                Text(stringResource(R.string.detail_ui_tambah_modul), fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.detail_ui_tambah_modul))
             }
         }
     }
@@ -211,7 +212,16 @@ private fun Header(state: DetailState, actions: DetailActions) {
         Image(
             painter = painterResource(R.drawable.ic_arrow_back),
             contentDescription = stringResource(R.string.kembali),
-            modifier = Modifier.align(Alignment.CenterStart).size(26.dp).clickable(role = Role.Button, onClick = actions.onBack),
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .size(26.dp)
+                // Tombol kembali di layar XML tidak berlatar, jadi ketukannya tanpa riak
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    role = Role.Button,
+                    onClick = actions.onBack
+                ),
             colorFilter = ColorFilter.tint(Color.White)
         )
         // Judul berhenti 8dp sebelum tombol bagikan, atau sebelum tombol menu bila tombol bagikan tersembunyi
@@ -283,7 +293,12 @@ private fun InfoCard(state: DetailState, actions: DetailActions) {
                 )
                 Text(
                     text = state.teacherLine,
-                    modifier = Modifier.clickable(role = Role.Button, onClick = actions.onPeserta),
+                    modifier = Modifier.clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        role = Role.Button,
+                        onClick = actions.onPeserta
+                    ),
                     color = purple,
                     fontSize = 13.sp
                 )
@@ -379,7 +394,7 @@ private fun QuickCard(
         Modifier
             .padding(top = top)
             .fillMaxWidth()
-            .cardFrame(16.dp, 1.dp, fill, stroke, 1.dp)
+            .cardFrame(16.dp, 1.dp, fill, stroke, strokeWidth(1f))
             .clickable(role = Role.Button, onClick = onClick)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -418,18 +433,29 @@ private fun strokeWidth(dp: Float): Dp = with(LocalDensity.current) { (dp * dens
 private data class MeetingStyle(
     val badge: String,
     val filled: Boolean,
-    val badgeColor: Color?,
-    val statusColor: Color?,
+    val badgeTone: Tone,
+    val statusTone: Tone,
     val statusBold: Boolean,
-    val arrowColor: Color?
+    val arrowTone: Tone
 )
 
+/** Warna yang dipilih saat digambar, supaya ungu tema dan abu-abu teks diambil dari sumber warna. */
+private enum class Tone { Purple, Muted, Green, White }
+
 private val MeetingStyles = listOf(
-    MeetingStyle("P1", false, null, Green, false, Muted),
-    MeetingStyle("P2", false, null, Green, false, Muted),
-    MeetingStyle("P3", true, Color.White, null, true, null),
-    MeetingStyle("P4", false, Muted, Muted, false, Muted)
+    MeetingStyle("P1", false, Tone.Purple, Tone.Green, false, Tone.Muted),
+    MeetingStyle("P2", false, Tone.Purple, Tone.Green, false, Tone.Muted),
+    MeetingStyle("P3", true, Tone.White, Tone.Purple, true, Tone.Purple),
+    MeetingStyle("P4", false, Tone.Muted, Tone.Muted, false, Tone.Muted)
 )
+
+@Composable
+private fun Tone.color(): Color = when (this) {
+    Tone.Purple -> colorResource(R.color.kibooz_primary_purple)
+    Tone.Muted -> colorResource(R.color.kibooz_text_muted)
+    Tone.Green -> Green
+    Tone.White -> Color.White
+}
 
 @Composable
 private fun FallbackMeetings(state: DetailState, onMeeting: (Int) -> Unit) {
@@ -454,7 +480,7 @@ private fun FallbackMeetings(state: DetailState, onMeeting: (Int) -> Unit) {
                     .padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                MeetingBadge(style.badge, style.filled, style.badgeColor ?: purple)
+                MeetingBadge(style.badge, style.filled, style.badgeTone.color())
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(
                         text = state.preset.moduleTitles[index],
@@ -464,7 +490,7 @@ private fun FallbackMeetings(state: DetailState, onMeeting: (Int) -> Unit) {
                     )
                     Text(
                         text = state.meetingLines[index],
-                        color = style.statusColor ?: purple,
+                        color = style.statusTone.color(),
                         fontSize = 12.sp,
                         fontWeight = if (style.statusBold) FontWeight.SemiBold else FontWeight.Normal
                     )
@@ -473,7 +499,7 @@ private fun FallbackMeetings(state: DetailState, onMeeting: (Int) -> Unit) {
                     painter = painterResource(R.drawable.ic_arrow_forward),
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
-                    colorFilter = ColorFilter.tint(style.arrowColor ?: purple)
+                    colorFilter = ColorFilter.tint(style.arrowTone.color())
                 )
             }
         }
