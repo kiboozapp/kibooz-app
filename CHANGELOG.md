@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.5.0](https://github.com/kiboozapp/kibooz-app/compare/v0.4.0...v0.5.0) (2026-11-29)
+
+
+### Features
+
+* **guru:** rewrite the class activity history screen in Compose ([d5bff69](https://github.com/kiboozapp/kibooz-app/commit/d5bff69b91e68b2658dc3bdad23471e5ed9ade66))
+* **guru:** rewrite the class activity history screen in Compose ([#178](https://github.com/kiboozapp/kibooz-app/issues/178)) ([8c73537](https://github.com/kiboozapp/kibooz-app/commit/8c73537440010931d07c3f3d69458d6d015e2b47))
+* **guru:** rewrite the mood statistics screen in Compose ([94208c8](https://github.com/kiboozapp/kibooz-app/commit/94208c81f7317bb333c8d68c29fa432f93006b39))
+* **guru:** rewrite the mood statistics screen in Compose ([#177](https://github.com/kiboozapp/kibooz-app/issues/177)) ([1cd9f30](https://github.com/kiboozapp/kibooz-app/commit/1cd9f3017c98bde5bb298cde73ec975f93e2eefe))
+* **guru:** rewrite the move request screen in Compose ([#175](https://github.com/kiboozapp/kibooz-app/issues/175)) ([10b6159](https://github.com/kiboozapp/kibooz-app/commit/10b61593d2fe8823b75cfd9e35c5f4ccf0d609b2))
+
+
+### Bug Fixes
+
+* **guru:** dismiss the keyboard on the IME key, share one avatar painter and drop unused resources ([4885d6f](https://github.com/kiboozapp/kibooz-app/commit/4885d6f31e3c395b9cf38df2c239cf08b3b06322))
+* **guru:** draw the request buttons 38dp tall inside the 46dp slot like the XML screen ([d2bb4ad](https://github.com/kiboozapp/kibooz-app/commit/d2bb4ade3fa5e9cbe52aa31836b7c9723340893b))
+* **guru:** key the request cards and use the default Material button padding ([814ac3d](https://github.com/kiboozapp/kibooz-app/commit/814ac3d00f242a08477a571078dddd7634b6ff9e))
+* **guru:** pass the detail label as text, clip the chip row like the XML screen and drop the chip ripple ([5b4645c](https://github.com/kiboozapp/kibooz-app/commit/5b4645c5bcc687368ffb8bd9ab80c88b2c7052e9))
+* **guru:** reserve the 46dp button slot before limiting the pill height ([4c90533](https://github.com/kiboozapp/kibooz-app/commit/4c90533c04cbac8f14e056677b108bcc2aac6e0c))
+* **guru:** share the activity type names in the history test ([d6aabf1](https://github.com/kiboozapp/kibooz-app/commit/d6aabf1fe2ac85cff7ef406fac91c4d0b98f409c))
+* **guru:** share the preview subtitle in the move request screen ([7c2fdad](https://github.com/kiboozapp/kibooz-app/commit/7c2fdad75d6a618a69ececc2328aa0213118097a))
+
 ## [0.4.0](https://github.com/kiboozapp/kibooz-app/compare/v0.3.0...v0.4.0) (2026-11-28)
 
 
