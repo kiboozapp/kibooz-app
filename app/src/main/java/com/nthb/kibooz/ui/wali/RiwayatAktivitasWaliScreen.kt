@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
@@ -47,7 +48,6 @@ import com.nthb.kibooz.data.remote.WaliHistoryResponse
 import com.nthb.kibooz.ui.components.HistoryEventCard
 import com.nthb.kibooz.ui.components.KiboozCurvedTitleHeader
 import com.nthb.kibooz.ui.components.outlinedCard
-import com.nthb.kibooz.ui.components.pullUp
 import com.nthb.kibooz.ui.theme.KiboozTheme
 import com.nthb.kibooz.util.TimeFormat
 
@@ -169,6 +169,8 @@ internal fun RiwayatAktivitasWaliScreen(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
+                // Kartu angka menimpa 20dp kepala melengkung, jadi area gulir naik ke atas dan tidak memotongnya
+                .extendUp(METRICS_OVERLAP)
                 .verticalScroll(rememberScrollState())
                 .padding(start = 20.dp, end = 20.dp, bottom = 24.dp)
         ) {
@@ -185,6 +187,16 @@ internal fun RiwayatAktivitasWaliScreen(
     }
 }
 
+private val METRICS_OVERLAP = 20.dp
+
+/** Memperpanjang area ke atas sejauh [amount] tanpa mengubah tinggi yang dipakainya, sehingga isinya menimpa yang di atas. */
+private fun Modifier.extendUp(amount: Dp): Modifier = layout { measurable, constraints ->
+    val up = amount.roundToPx()
+    val height = constraints.maxHeight
+    val placeable = measurable.measure(constraints.copy(minHeight = height + up, maxHeight = height + up))
+    layout(placeable.width, height) { placeable.place(0, -up) }
+}
+
 @Composable
 private fun SectionTitle(@StringRes text: Int, top: Dp) {
     Text(
@@ -198,7 +210,7 @@ private fun SectionTitle(@StringRes text: Int, top: Dp) {
 
 @Composable
 private fun Metrics(loaded: WaliSummary.Loaded?) {
-    Row(Modifier.fillMaxWidth().pullUp(20.dp)) {
+    Row(Modifier.fillMaxWidth()) {
         Metric(loaded?.rank ?: "-", colorResource(R.color.kibooz_yellow_accent), R.string.wali_history_peringkat, Modifier.weight(1f).padding(end = 6.dp))
         Metric(loaded?.points ?: "0", colorResource(R.color.kibooz_primary_purple), R.string.wali_history_poin_eco, Modifier.weight(1f).padding(horizontal = 3.dp))
         Metric(loaded?.sorted ?: "0", SampahColor, R.string.wali_history_pilah_sampah, Modifier.weight(1f).padding(start = 6.dp))
