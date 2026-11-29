@@ -262,7 +262,7 @@ class PesertaKelasActivity : AppCompatActivity() {
     private fun showNisnSummary() {
         val state = viewModel.uiState.value
         val counts = nisnCounts(state.students)
-        val title = state.className.ifBlank { namaKelas }
+        val title = state.className.ifBlank { headerTitle }
         AlertDialog.Builder(this)
             .setTitle(R.string.peserta_nisn_ringkasan_judul)
             .setMessage(getString(R.string.peserta_nisn_ringkasan_isi, title, counts.verified, counts.pending, counts.needsInput))

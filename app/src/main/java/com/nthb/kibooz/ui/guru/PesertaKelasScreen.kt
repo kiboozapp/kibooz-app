@@ -419,7 +419,13 @@ private fun NisnPill(student: ClassStudent, busy: Boolean, onClick: () -> Unit) 
             .background(badge.fill, PillShape)
             .border(stroke, badge.stroke, PillShape)
             .clip(PillShape)
-            .clickable(role = Role.Button, onClick = onClick)
+            // Lencana di layar XML hanya gambar berlatar, jadi ketukannya tanpa riak
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                role = Role.Button,
+                onClick = onClick
+            )
             .padding(horizontal = 10.dp, vertical = 3.dp),
         color = badge.text,
         fontSize = 11.sp,
