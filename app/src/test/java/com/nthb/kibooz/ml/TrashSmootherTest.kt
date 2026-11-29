@@ -42,7 +42,7 @@ class TrashSmootherTest {
         smoother.update(result(TrashCategory.ANORGANIK, 0.6f), 0)
         smoother.update(result(TrashCategory.ANORGANIK, 0.9f), 200)
 
-        val accepted = smoother.update(result(TrashCategory.ANORGANIK, 0.9f), 400)!!
+        val accepted = requireNotNull(smoother.update(result(TrashCategory.ANORGANIK, 0.9f), 400))
 
         assertEquals(0.8f, accepted.confidence, 0.001f)
     }
