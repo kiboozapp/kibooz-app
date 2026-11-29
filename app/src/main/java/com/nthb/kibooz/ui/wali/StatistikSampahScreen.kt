@@ -239,7 +239,7 @@ private fun ImpactCard(stats: TrashStats?, modifier: Modifier = Modifier) {
             )
             Text(
                 text = stats?.let { bannerBody(it) } ?: PLACEHOLDER,
-                color = colorResource(R.color.kibooz_text_muted),
+                color = colorResource(R.color.kibooz_text_on_tint),
                 fontSize = 12.sp
             )
         }

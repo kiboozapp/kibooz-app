@@ -23,6 +23,7 @@
     <color name="kibooz_text_secondary">#6B7280</color>
     <color name="kibooz_text_muted">#6B7280</color>
     <color name="kibooz_disabled_gray">#9CA3AF</color>
+    <color name="kibooz_text_on_tint">#4B5563</color>
     <color name="kibooz_text_on_purple">#FFFFFF</color>
 
     <!-- 4 Mood Colors -->

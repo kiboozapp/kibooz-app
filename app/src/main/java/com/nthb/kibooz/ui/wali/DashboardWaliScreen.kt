@@ -281,7 +281,7 @@ private fun Body(state: WaliDashboardState, data: WaliDashboard?, actions: Dashb
             iconSize = 52.dp,
             title = stringResource(R.string.dashboard_wali_kelas_kartu_judul),
             body = stringResource(R.string.dashboard_wali_kelas_kartu_isi),
-            bodyColor = colorResource(R.color.kibooz_text_muted),
+            bodyColor = colorResource(R.color.kibooz_text_on_tint),
             onClick = actions.onClassRoom,
             modifier = Modifier.padding(top = 10.dp)
         )
