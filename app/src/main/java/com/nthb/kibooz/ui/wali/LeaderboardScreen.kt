@@ -143,6 +143,13 @@ internal fun switcherUi(classes: List<ClassSummary>, selectedClassId: String?, f
     return SwitcherUi(format(active.name, active.totalStudents), classes.size > 1)
 }
 
+/**
+ * True bila pesan galat yang masih tampil harus hilang karena muat ulang berhasil. Muat ulang yang berhasil membawa
+ * data baru dan tanpa galat. Galat yang baru muncul tidak mengganti data, jadi tidak menghapus pesannya sendiri.
+ */
+internal fun shouldDismissError(previous: Any?, current: Any?, error: Int?): Boolean =
+    current != null && current !== previous && error == null
+
 /** True bila [name] adalah nama anak yang barisnya disorot. Balasan server tidak membawa id siswa, jadi dicocokkan dari nama. */
 internal fun isHighlighted(name: String, highlight: String?): Boolean = highlight != null && name == highlight
 
