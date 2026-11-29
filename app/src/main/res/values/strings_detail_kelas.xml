@@ -21,4 +21,5 @@
     <string name="detail_ui_edit">Edit</string>
     <string name="detail_ui_hapus">Hapus</string>
     <string name="detail_ui_forum_memuat">Memuat diskusi wali murid &amp; guru...</string>
+    <string name="detail_ui_kelas_gagal">Kelas tidak ditemukan atau gagal dimuat. Coba lagi.</string>
 </resources>
