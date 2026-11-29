@@ -1,9 +1,6 @@
 package com.nthb.kibooz.ui.guru
 
 import android.content.Context
-import android.view.View
-import android.widget.TextView
-import androidx.core.view.isVisible
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.nthb.kibooz.R
 import com.nthb.kibooz.data.remote.ApiResult
@@ -82,38 +79,4 @@ fun showGuruClassPickerDialog(
         }
         .setNegativeButton(R.string.batal, null)
         .show()
-}
-
-fun bindClassSwitcher(
-    container: View,
-    labelView: TextView,
-    actionView: View,
-    classes: List<ClassSummary>,
-    selectedClassId: String?,
-    fallbackClassName: String? = null,
-    compactLabel: Boolean = false,
-    onClassPicked: (ClassSummary) -> Unit
-) {
-    val activeClass = resolveSelectedClass(classes, selectedClassId)
-    val labelText = when {
-        activeClass != null && compactLabel -> activeClass.name
-        activeClass != null -> container.context.getString(R.string.guru_kelas_ringkas, activeClass.name, activeClass.totalStudents)
-        !fallbackClassName.isNullOrBlank() -> fallbackClassName
-        else -> null
-    }
-    container.isVisible = labelText != null
-    if (labelText == null) return
-
-    labelView.text = labelText
-    val canSwitch = classes.size > 1
-    actionView.isVisible = canSwitch
-    container.isClickable = canSwitch
-    container.isFocusable = canSwitch
-    if (canSwitch) {
-        container.setOnClickListener {
-            showGuruClassPickerDialog(container.context, classes, activeClass?.id ?: selectedClassId, onClassPicked)
-        }
-    } else {
-        container.setOnClickListener(null)
-    }
 }

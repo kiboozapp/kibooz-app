@@ -2,6 +2,7 @@ package com.nthb.kibooz.ui.wali
 
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
@@ -64,7 +65,7 @@ class LeaderboardActivity : AppCompatActivity() {
 
     private var ui by mutableStateOf(LeaderboardUi(period = LeaderboardPeriod.SEMESTER))
 
-    // Konfetti memakai timer sendiri dan bukan bagian dari Compose, jadi dimiliki activity dan dipasang di layar
+    // Konfetti memakai timer sendiri dan bukan bagian dari Compose, jadi dimiliki activity
     private val konfetti by lazy {
         KonfettiView(this).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
     }
@@ -96,13 +97,16 @@ class LeaderboardActivity : AppCompatActivity() {
             KiboozTheme {
                 LeaderboardScreen(
                     ui = ui,
-                    konfetti = konfetti,
                     avatarLoader = appContainer.avatarLoader,
                     snackbarHostState = snackbarHostState,
                     actions = actions
                 )
             }
         }
+
+        // Konfetti jadi saudara dari tampilan Compose di atasnya, bukan bagian dari Compose. Compose menahan sentuhan
+        // untuk tampilan yang menumpuk, sedangkan tampilan biasa meneruskan sentuhan yang tidak diambilnya
+        addContentView(konfetti, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {

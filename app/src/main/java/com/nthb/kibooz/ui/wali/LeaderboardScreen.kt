@@ -37,7 +37,6 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.animation.core.Animatable
@@ -66,7 +65,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import com.nthb.kibooz.R
 import com.nthb.kibooz.data.remote.ClassSummary
 import com.nthb.kibooz.data.remote.LeaderboardPeriod
@@ -75,7 +73,6 @@ import com.nthb.kibooz.ui.components.AvatarImage
 import com.nthb.kibooz.ui.guru.resolveSelectedClass
 import com.nthb.kibooz.ui.theme.KiboozTheme
 import com.nthb.kibooz.util.AvatarLoader
-import nl.dionsegijn.konfetti.xml.KonfettiView
 
 private val ScreenGradient = Brush.verticalGradient(listOf(Color(0xFF5F27AF), Color(0xFF43187F)))
 private val TabsShape = RoundedCornerShape(24.dp)
@@ -152,7 +149,6 @@ internal fun isHighlighted(name: String, highlight: String?): Boolean = highligh
 @Composable
 internal fun LeaderboardScreen(
     ui: LeaderboardUi,
-    konfetti: KonfettiView,
     avatarLoader: AvatarLoader,
     snackbarHostState: SnackbarHostState,
     actions: LeaderboardActions
@@ -166,8 +162,6 @@ internal fun LeaderboardScreen(
             Tabs(ui.period, actions.onPeriod)
             PodiumAndSheet(ui, avatarLoader, actions.onPodiumFinished, Modifier.weight(1f).fillMaxWidth())
         }
-        // Konfetti di atas semua yang lain dan tidak menangkap sentuhan
-        AndroidView(factory = { konfetti }, modifier = Modifier.fillMaxSize())
         SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
     }
 }
