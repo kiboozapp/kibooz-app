@@ -16,13 +16,17 @@ plugins {
     id("org.jetbrains.kotlinx.kover") version "0.9.11" apply false
 }
 
-// Alat bantu AGP di proyek aplikasi juga memuat Bouncy Castle, di luar classpath skrip build di atas, jadi versinya dipaksa di semua proyek
+// Alat bantu AGP di proyek aplikasi juga memuat Bouncy Castle dan Guava, di luar classpath skrip build di atas, jadi versinya dipaksa di semua proyek
 allprojects {
     configurations.configureEach {
         resolutionStrategy.eachDependency {
             if (requested.group == "org.bouncycastle" && requested.name == "bcprov-jdk18on") {
                 useVersion("1.85.2")
                 because("GHSA-9pwp-9qqc-pr26 dan GHSA-qp49-qgx5-5m26")
+            }
+            if (requested.group == "com.google.guava" && requested.name == "guava") {
+                useVersion("33.7.2-jre")
+                because("GHSA-xxph-c9ww-hj94")
             }
         }
     }
