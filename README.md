@@ -20,6 +20,7 @@
 
 [![Codecov](https://codecov.io/gh/kiboozapp/kibooz-app/graph/badge.svg)](https://codecov.io/gh/kiboozapp/kibooz-app)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/kiboozapp/kibooz-app/badge)](https://scorecard.dev/viewer/?uri=github.com/kiboozapp/kibooz-app)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17146/badge)](https://www.bestpractices.dev/projects/17146)
 [![DeepSource](https://app.deepsource.com/gh/kiboozapp/kibooz-app.svg/?label=active+issues&show_trend=true)](https://app.deepsource.com/gh/kiboozapp/kibooz-app/)
 
 [![Platform](https://img.shields.io/badge/Platform-Android-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
