@@ -64,4 +64,23 @@ class LeaderboardScreenTest {
         assertFalse(isHighlighted(CHILD, "dimas"))
         assertFalse(isHighlighted(CHILD, null))
     }
+
+    @Test
+    fun `a successful reload dismisses the old error`() {
+        assertTrue(shouldDismissError(previous = Any(), current = Any(), error = null))
+        assertTrue(shouldDismissError(previous = null, current = Any(), error = null))
+    }
+
+    @Test
+    fun `a new error does not dismiss itself`() {
+        val data = Any()
+
+        assertFalse(shouldDismissError(previous = data, current = data, error = 1))
+        assertFalse(shouldDismissError(previous = data, current = data, error = null))
+    }
+
+    @Test
+    fun `no data never dismisses an error`() {
+        assertFalse(shouldDismissError(previous = Any(), current = null, error = null))
+    }
 }
