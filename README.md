@@ -26,7 +26,7 @@
 [![Language](https://img.shields.io/badge/Language-Kotlin-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Min SDK](https://img.shields.io/badge/Min%20SDK-24-orange)](https://developer.android.com/about/dashboards)
 [![Target SDK](https://img.shields.io/badge/Target%20SDK-35-blue)](https://developer.android.com/about/versions/15)
-[![Gradle](https://img.shields.io/badge/Gradle-8.14-02303A?logo=gradle&logoColor=white)](https://gradle.org)
+[![Gradle](https://img.shields.io/badge/Gradle-9.9-02303A?logo=gradle&logoColor=white)](https://gradle.org)
 [![JDK](https://img.shields.io/badge/JDK-17-ED8B00?logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/17/)
 
 Kibooz adalah aplikasi Android untuk jenjang PAUD dan TK. Aplikasi ini menghubungkan guru dengan wali murid. Fitur intinya mencakup pemantauan kondisi emosional anak dan pembiasaan pilah sampah berhadiah poin.
@@ -65,7 +65,7 @@ APK rilis terbaru ada di halaman [Releases](https://github.com/kiboozapp/kibooz-
 
 | Bagian | Pustaka atau alat |
 | :--- | :--- |
-| Bahasa dan build | Kotlin 2.0.21, Android Gradle Plugin 8.7.3, Gradle 8.14 (Kotlin DSL), JDK 17 |
+| Bahasa dan build | Kotlin 2.2.21, Android Gradle Plugin 9.5.2, Gradle 9.9 (Kotlin DSL), JDK 17 |
 | Android | `minSdk` 24, `compileSdk` dan `targetSdk` 35 |
 | Tampilan | XML dengan ViewBinding, Material Components, ViewModel, *custom view* untuk grafik. Layar dipindahkan satu per satu ke Jetpack Compose |
 | Jaringan | Retrofit, OkHttp, Moshi, WebSocket untuk chat |
