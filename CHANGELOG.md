@@ -1,5 +1,48 @@
 # Changelog
 
+## [0.7.0](https://github.com/kiboozapp/kibooz-app/compare/v0.6.0...v0.7.0) (2026-11-29)
+
+
+### Features
+
+* **app:** report crashes and performance to Sentry in release builds ([7098e6d](https://github.com/kiboozapp/kibooz-app/commit/7098e6dff7e187b75b0be4d9bd72183ae1a31037))
+* **app:** report crashes and performance to Sentry in release builds ([#194](https://github.com/kiboozapp/kibooz-app/issues/194)) ([2e2eb3e](https://github.com/kiboozapp/kibooz-app/commit/2e2eb3e6d0353b52f8d59df9683d83e3f0642c69))
+* **guru:** rewrite the class detail screen in Compose ([b3761c5](https://github.com/kiboozapp/kibooz-app/commit/b3761c51c0820d4232800ff360928c03da47c23d))
+* **guru:** rewrite the class detail screen in Compose ([#185](https://github.com/kiboozapp/kibooz-app/issues/185)) ([e73c58b](https://github.com/kiboozapp/kibooz-app/commit/e73c58bac8fd4a036a6566f4a70a556e435f2525))
+* **guru:** rewrite the class video list screen in Compose ([#184](https://github.com/kiboozapp/kibooz-app/issues/184)) ([0b4761e](https://github.com/kiboozapp/kibooz-app/commit/0b4761e59d289566f78b451e6ffe9ddeacd8fb0d))
+* **wali:** rewrite the class leaderboard screen in Compose ([1a79d73](https://github.com/kiboozapp/kibooz-app/commit/1a79d73bf8d763361b1b0ee1339017db66695b8b))
+* **wali:** rewrite the class leaderboard screen in Compose ([#186](https://github.com/kiboozapp/kibooz-app/issues/186)) ([9ff9bca](https://github.com/kiboozapp/kibooz-app/commit/9ff9bcacbe8b27db82bf36a421cdb0b1992d4255))
+
+
+### Bug Fixes
+
+* **app:** keep a malformed Sentry DSN from stopping the app and name the repeated Gradle literal ([f5afe95](https://github.com/kiboozapp/kibooz-app/commit/f5afe9586dd6514cfe6a61640efca62608ddabbd))
+* **app:** keep Sentry options in one tested function and warn when the DSN is empty ([da667e2](https://github.com/kiboozapp/kibooz-app/commit/da667e215b54208b4fbe9c9d166b3c565d629322))
+* **app:** name the Gradle field type constant in camel case for ktlint ([64f9e94](https://github.com/kiboozapp/kibooz-app/commit/64f9e941b04edf2dbe9812db6aac1404be1fc589))
+* **guru:** extract repeated literals and let the copy code button grow with its label ([6768071](https://github.com/kiboozapp/kibooz-app/commit/67680715fd8ccd89a716623576101d91a125df7d))
+* **guru:** keep the class error when the retry fails to load the class list ([500cb67](https://github.com/kiboozapp/kibooz-app/commit/500cb67aa6d3e3b4d13fcfacb8d94fac20aecc63))
+* **guru:** match the class by id alone, hide the share and menu icons on the error and cancel an older load ([e8658bc](https://github.com/kiboozapp/kibooz-app/commit/e8658bc3f67e6dcddf5a627bde219ad1388d2a82))
+* **guru:** place the add buttons of video and class detail one inset above the edge ([f7bb5c0](https://github.com/kiboozapp/kibooz-app/commit/f7bb5c0afff17b6714629d339a1a06c53216f69c))
+* **guru:** place the add buttons of video and class detail one inset above the edge ([#188](https://github.com/kiboozapp/kibooz-app/issues/188)) ([a57ca31](https://github.com/kiboozapp/kibooz-app/commit/a57ca31b00c8bf6828867ff5283cd0720b555a8d))
+* **guru:** repeat the inset on the video add button and drop ripples the XML screen had not ([a09f9aa](https://github.com/kiboozapp/kibooz-app/commit/a09f9aa29cfd2bf6f6c7c9e4cd1c248b0620f6ac))
+* **guru:** show an error with a retry when the opened class cannot be found ([#203](https://github.com/kiboozapp/kibooz-app/issues/203)) ([625b24e](https://github.com/kiboozapp/kibooz-app/commit/625b24edf306953e2b784b8e88ba149c020ed350))
+* **guru:** show an error with a retry when the opened class cannot be found, not the first class ([012b7f5](https://github.com/kiboozapp/kibooz-app/commit/012b7f5cf78f1e09b2f8468c7a0ee310149f0353))
+* **guru:** use the text muted color, drop extra ripples and bold from the detail screen ([e6db649](https://github.com/kiboozapp/kibooz-app/commit/e6db6492504964ff8e2c64361b62f65d969734a5))
+* **history:** show a fallback text when the server fails without a message ([aaf2bc2](https://github.com/kiboozapp/kibooz-app/commit/aaf2bc2e855a9d105bac6843eaa41032c24253d5))
+* **history:** show a fallback text when the server fails without a message ([#189](https://github.com/kiboozapp/kibooz-app/issues/189)) ([e518e8f](https://github.com/kiboozapp/kibooz-app/commit/e518e8f92f4991c11092061614425b6003c0c2fd))
+* **history:** show the retry text for failures caused by the client ([3bc0352](https://github.com/kiboozapp/kibooz-app/commit/3bc0352a46b5b3462a91067497d4c757fe51bfb1))
+* **history:** show the retry text for failures caused by the client ([#199](https://github.com/kiboozapp/kibooz-app/issues/199)) ([91c48f1](https://github.com/kiboozapp/kibooz-app/commit/91c48f12b8b7be6abd88b663d22b5963d03aba78))
+* **wali:** dismiss the leaderboard error message when a reload succeeds ([71fa83f](https://github.com/kiboozapp/kibooz-app/commit/71fa83f10615ade6e7642f283a8f8c33da89e1a2))
+* **wali:** dismiss the leaderboard error message when a reload succeeds ([#191](https://github.com/kiboozapp/kibooz-app/issues/191)) ([6fa1297](https://github.com/kiboozapp/kibooz-app/commit/6fa12979552c63c8cb48018f0d8a639ce3da06a7))
+* **wali:** guard the history overlap against unbounded height and fix its stale comment ([1614a1a](https://github.com/kiboozapp/kibooz-app/commit/1614a1aea1b318ea86b25311479d51036a63e173))
+* **wali:** guard the history overlap against unbounded height and fix its stale comment ([#195](https://github.com/kiboozapp/kibooz-app/issues/195)) ([6340fe3](https://github.com/kiboozapp/kibooz-app/commit/6340fe3a8cbea9bdbb41b146f4ffc3c7babe11a1))
+* **wali:** host the confetti as a content view and drop the unused class switcher binder ([94d0e3e](https://github.com/kiboozapp/kibooz-app/commit/94d0e3e849602013a03a3d499f62828c07cf4658))
+* **wali:** keep the empty class leaderboard sheet below the period tabs ([f300796](https://github.com/kiboozapp/kibooz-app/commit/f300796ffe42cc882767e62c5d666e48d7d15c94))
+* **wali:** keep the empty class leaderboard sheet below the period tabs ([#196](https://github.com/kiboozapp/kibooz-app/issues/196)) ([735b673](https://github.com/kiboozapp/kibooz-app/commit/735b6736fc1a2bf5a6bfd6bb9d25c6fce6e85c81))
+* **wali:** let the history metric cards overlap the header without being clipped ([b6847f1](https://github.com/kiboozapp/kibooz-app/commit/b6847f1880ebd308170787f8fd4e86df1b1eef1a))
+* **wali:** let the history metric cards overlap the header without being clipped ([#190](https://github.com/kiboozapp/kibooz-app/issues/190)) ([8c40966](https://github.com/kiboozapp/kibooz-app/commit/8c409665155d10f5e9f2c29af58d6820dbe9f16d))
+* **wali:** settle the podium clock after playback and tidy the screen test ([1afa0ed](https://github.com/kiboozapp/kibooz-app/commit/1afa0ed108299ccc8e2f00cb1cdb611cd7ffa29e))
+
 ## [0.6.0](https://github.com/kiboozapp/kibooz-app/compare/v0.5.0...v0.6.0) (2026-11-29)
 
 
