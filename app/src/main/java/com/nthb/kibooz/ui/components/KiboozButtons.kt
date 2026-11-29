@@ -81,7 +81,7 @@ fun KiboozDangerButton(text: String, onClick: () -> Unit, modifier: Modifier = M
             .heightIn(min = 54.dp)
             .shadow(2.dp, buttonShape)
             .clip(buttonShape)
-            .background(colorResource(if (enabled) R.color.kibooz_red_danger else R.color.kibooz_text_muted))
+            .background(colorResource(if (enabled) R.color.kibooz_red_danger else R.color.kibooz_disabled_gray))
             .clickable(
                 interactionSource = null,
                 indication = ripple(color = Color.White),

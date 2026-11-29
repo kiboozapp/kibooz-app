@@ -106,7 +106,7 @@ internal fun RowScope.BarTab(
             painter = painterResource(icon),
             contentDescription = stringResource(label),
             modifier = Modifier.size(iconSize),
-            tint = if (active) MaterialTheme.colorScheme.primary else colorResource(R.color.kibooz_text_muted)
+            tint = if (active) MaterialTheme.colorScheme.primary else colorResource(R.color.kibooz_disabled_gray)
         )
         if (active) {
             Box(

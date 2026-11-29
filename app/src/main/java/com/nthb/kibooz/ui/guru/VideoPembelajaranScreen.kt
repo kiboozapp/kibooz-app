@@ -72,7 +72,7 @@ import java.util.Locale
 private val CardOutline = Color(0xFFECEAF5)
 private val TitleColor = Color(0xFF221C38)
 private val MutedColor = Color(0xFF75718E)
-private val HintColor = Color(0xFF9E9E9E)
+private val HintColor = Color(0xFF6B7280)
 private val BadgeShape = RoundedCornerShape(14.dp)
 private val ChipShape = RoundedCornerShape(12.dp)
 private val ChipEdit = Color(0xFFF1EEFD)
