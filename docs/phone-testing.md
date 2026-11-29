@@ -30,6 +30,10 @@ gh run download <id run> --repo kiboozapp/kibooz-app -n kibooz-debug-apk -D apk
 adb install apk/app-debug.apk
 ```
 
+APK rilis dari halaman Releases GitHub ditandatangani dengan kunci rilis, bukan kunci debug. Karena itu APK rilis juga tidak bisa menimpa versi debug, dan versi debug harus dihapus lebih dulu.
+
+Pada Xiaomi, pemasangan baru lewat USB memunculkan dialog dari aplikasi Security dengan tombol *Install* dan *Deny*. Dialog itu baru muncul beberapa detik setelah `adb install` dimulai dan hanya tampil singkat. Jika tidak diterima tepat waktu, hasilnya `INSTALL_FAILED_USER_RESTRICTED` dan ponsel tidak punya aplikasi sama sekali, karena versi lama sudah dihapus. Pastikan jalur pemasangan berhasil sebelum menghapus versi lama, misalnya dengan menyalakan sakelar *Install via USB* di opsi pengembang. Alternatifnya, siapkan seseorang untuk menekan *Install* saat dialog muncul. Pembaruan di atas versi yang bertanda tangan sama biasanya tidak memunculkan dialog itu.
+
 ## Server yang dipakai
 
 Build debug memakai server produksi secara bawaan. Alamatnya bisa diganti saat build dengan `-Pkibooz.apiBaseUrl=...`. Build debug hanya mengizinkan alamat `http://` ke `10.0.2.2`, yaitu alamat komputer pengembang dari dalam emulator. Ponsel asli tidak bisa memakai alamat itu.
