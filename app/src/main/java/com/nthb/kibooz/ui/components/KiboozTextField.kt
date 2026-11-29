@@ -48,7 +48,7 @@ import com.nthb.kibooz.R
 private val fieldShape = RoundedCornerShape(16.dp)
 
 /**
- * Kolom isian satu baris dengan ikon, sama dengan `bg_input_field`. [placeholder] tampil selama kolom kosong.
+ * Kolom isian satu baris dengan ikon, putih dengan garis tepi 1,5dp dan sudut 16dp. [placeholder] tampil selama kolom kosong.
  * Kolom kata sandi mendapat tombol untuk menampilkan atau menyembunyikan isinya. [errorText] tampil di bawah kolom.
  */
 @Composable
