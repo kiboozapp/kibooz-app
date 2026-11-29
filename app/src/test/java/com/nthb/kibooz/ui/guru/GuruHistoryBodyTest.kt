@@ -78,6 +78,21 @@ class GuruHistoryBodyTest {
     }
 
     @Test
+    fun `a 404 stays not available even when the reply was malformed`() {
+        val malformed = ApiResult.Failure(404, ERROR_MALFORMED_RESPONSE, "Response has no data")
+
+        assertEquals(HistoryBody.NotAvailable, historyBody(malformed))
+    }
+
+    @Test
+    fun `a failure with a server error code still shows the server message`() {
+        assertEquals(
+            HistoryBody.Failed(serverMessage),
+            historyBody(ApiResult.Failure(500, "SERVER_ERROR", serverMessage))
+        )
+    }
+
+    @Test
     fun `no reply at all shows the offline note`() {
         assertEquals(HistoryBody.Offline, historyBody(ApiResult.NetworkError(IOException("timeout"))))
     }

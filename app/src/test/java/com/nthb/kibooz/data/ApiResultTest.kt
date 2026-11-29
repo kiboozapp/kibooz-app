@@ -7,6 +7,8 @@ import com.nthb.kibooz.data.remote.EmptyData
 import com.nthb.kibooz.data.remote.isTechnical
 import com.nthb.kibooz.data.remote.safeApiCall
 import com.nthb.kibooz.data.remote.safeApiCallEmpty
+import com.squareup.moshi.JsonDataException
+import com.squareup.moshi.JsonEncodingException
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import java.io.IOException
@@ -57,6 +59,21 @@ class ApiResultTest {
         assertTrue(ApiResult.Failure(200, ERROR_MALFORMED_RESPONSE, "x").isTechnical())
         assertFalse(ApiResult.Failure(500, "SERVER_ERROR", "x").isTechnical())
         assertFalse(ApiResult.Failure(502, null, null).isTechnical())
+        assertTrue(ApiResult.Failure(201, ERROR_MALFORMED_RESPONSE, null).isTechnical())
+    }
+
+    @Test
+    fun `a json data error is a technical failure`() = runBlocking {
+        val result = safeApiCall<String>(moshi) { throw JsonDataException("Expected a string") }
+
+        assertTrue((result as ApiResult.Failure).isTechnical())
+    }
+
+    @Test
+    fun `a json syntax error is a technical failure`() = runBlocking {
+        val result = safeApiCall<String>(moshi) { throw JsonEncodingException("Unexpected token") }
+
+        assertTrue((result as ApiResult.Failure).isTechnical())
     }
 
     @Test
