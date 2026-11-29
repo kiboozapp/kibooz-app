@@ -123,7 +123,7 @@ class GuidanceApplyViewModelTest {
         viewModel.apply("g1", "s1", "")
 
         assertEquals(1, api.sent.size)
-        api.gate!!.complete(Unit)
+        requireNotNull(api.gate).complete(Unit)
     }
 
     @Test
