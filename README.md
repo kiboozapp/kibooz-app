@@ -65,7 +65,7 @@ APK rilis terbaru ada di halaman [Releases](https://github.com/kiboozapp/kibooz-
 
 | Bagian | Pustaka atau alat |
 | :--- | :--- |
-| Bahasa dan build | Kotlin 2.2.21, Android Gradle Plugin 9.5.2, Gradle 9.9 (Kotlin DSL), JDK 17 |
+| Bahasa dan build | Kotlin 2.4.21, Android Gradle Plugin 9.5.2, Gradle 9.9 (Kotlin DSL), JDK 17 |
 | Android | `minSdk` 24, `compileSdk` dan `targetSdk` 35 |
 | Tampilan | XML dengan ViewBinding, Material Components, ViewModel, *custom view* untuk grafik. Layar dipindahkan satu per satu ke Jetpack Compose |
 | Jaringan | Retrofit, OkHttp, Moshi, WebSocket untuk chat |
