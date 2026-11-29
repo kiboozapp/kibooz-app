@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="peserta_ui_menu">Menu Opsi</string>
+    <string name="peserta_ui_pindah_sub_awal">Tinjau pengajuan pindah masuk dari wali murid</string>
+    <string name="peserta_ui_pindah_sub_jumlah">%1$d pengajuan pindah kelas menunggu persetujuan Anda</string>
+    <string name="peserta_ui_pindah_sub_kosong">Belum ada pengajuan pindah masuk yang menunggu</string>
+    <string name="peserta_ui_buka">Buka &gt;</string>
+    <string name="peserta_ui_guru_judul">Guru Pengajar</string>
+    <string name="peserta_ui_guru_avatar">Avatar Guru</string>
+    <string name="peserta_ui_guru_tag">Guru</string>
+    <string name="peserta_ui_siswa_judul">Siswa Kelas</string>
+    <string name="peserta_ui_siswa_jumlah">%1$d Siswa Terdaftar</string>
+    <string name="peserta_ui_siswa_kosong">Belum ada siswa terdaftar di kelas ini</string>
+    <string name="peserta_ui_nisn_terverifikasi">✓ %1$s</string>
+    <string name="peserta_ui_nisn_perlu_isi">! %1$s</string>
+    <string name="peserta_ui_sub_nisn_kosong">%1$s • %2$d Poin</string>
+    <string name="peserta_ui_sub_nisn">NISN: %1$s • %2$d Poin</string>
+    <string name="peserta_ui_sub_peringkat">Peringkat #%1$d • %2$d Poin Eco</string>
+    <string name="peserta_ui_mood_senang">😊 Senang</string>
+    <string name="peserta_ui_mood_sedih">😢 Sedih</string>
+    <string name="peserta_ui_mood_bingung">🤔 Bingung</string>
+    <string name="peserta_ui_mood_marah">😡 Marah</string>
+    <string name="peserta_ui_mood_aktif">Siswa Aktif</string>
+</resources>
