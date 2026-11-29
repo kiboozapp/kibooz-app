@@ -141,8 +141,8 @@ internal data class WaliHistoryActions(
 )
 
 /**
- * Riwayat aktivitas anak untuk Wali. Tampilannya sama dengan layar XML, termasuk kartu angka yang separuh atasnya
- * terpotong kepala. Layar tidak punya ViewModel, jadi pemuatannya tetap di activity.
+ * Riwayat aktivitas anak untuk Wali. Tampilannya sama dengan layar XML, termasuk kartu angka yang menimpa kepala
+ * melengkung. Layar tidak punya ViewModel, jadi pemuatannya tetap di activity.
  */
 @Composable
 internal fun RiwayatAktivitasWaliScreen(
@@ -189,8 +189,15 @@ internal fun RiwayatAktivitasWaliScreen(
 
 private val METRICS_OVERLAP = 20.dp
 
-/** Memperpanjang area ke atas sejauh [amount] tanpa mengubah tinggi yang dipakainya, sehingga isinya menimpa yang di atas. */
+/**
+ * Memperpanjang area ke atas sejauh [amount] tanpa mengubah tinggi yang dipakainya, sehingga isinya menimpa yang di atas.
+ * Tanpa tinggi maksimum yang terbatas, area diukur biasa karena tinggi tak hingga tidak bisa ditambah.
+ */
 private fun Modifier.extendUp(amount: Dp): Modifier = layout { measurable, constraints ->
+    if (!constraints.hasBoundedHeight) {
+        val plain = measurable.measure(constraints)
+        return@layout layout(plain.width, plain.height) { plain.place(0, 0) }
+    }
     val up = amount.roundToPx()
     val height = constraints.maxHeight
     val placeable = measurable.measure(constraints.copy(minHeight = height + up, maxHeight = height + up))
