@@ -2,6 +2,7 @@ package com.nthb.kibooz
 
 import android.app.Application
 import android.content.Context
+import android.util.Log
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -19,6 +20,8 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+
+private const val TAG = "KiboozApp"
 
 class KiboozApp : Application() {
     val container: AppContainer by lazy { AppContainer(this) }
@@ -44,7 +47,15 @@ class KiboozApp : Application() {
      */
     private fun startCrashReporting() {
         if (!crashReportingEnabled(BuildConfig.DEBUG, BuildConfig.SENTRY_DSN)) return
-        SentryAndroid.init(this) { options -> configureSentry(options, BuildConfig.SENTRY_DSN, BuildConfig.VERSION_NAME) }
+        // DSN yang salah bentuk melempar IllegalArgumentException, dan laporan crash tidak boleh menjatuhkan aplikasi
+        try {
+            SentryAndroid.init(this) { options ->
+                configureSentry(options, BuildConfig.SENTRY_DSN, BuildConfig.VERSION_NAME)
+            }
+        } catch (error: IllegalArgumentException) {
+            Log.w(TAG, "Laporan crash mati karena DSN salah bentuk", error)
+            return
+        }
         appScope.launch {
             container.authRepository.session
                 .map { it?.user?.role?.name?.lowercase() ?: "none" }
