@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -196,14 +195,12 @@ internal fun VideoPembelajaranScreen(state: VideoState, actions: VideoActions) {
             }
         }
         if (state.isTeacher) {
-            // Layar XML menambahkan inset ini ke margin tombol di atas bantalan root, jadi posisinya dua kali inset.
-            // windowInsetsPadding tidak cukup, karena anak dari bantalan root menganggap inset itu sudah terpakai
-            val fabInset = bottomInsets.asPaddingValues().calculateBottomPadding()
+            // Bantalan root sudah menambahkan inset bawah satu kali, jadi tombol cukup memakai margin tetapnya
             FloatingActionButton(
                 onClick = actions.onAdd,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 20.dp, bottom = 24.dp + fabInset),
+                    .padding(end = 20.dp, bottom = 24.dp),
                 containerColor = colorResource(R.color.kibooz_primary_purple),
                 contentColor = Color.White,
                 elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 8.dp)
