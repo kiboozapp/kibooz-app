@@ -353,8 +353,7 @@ private fun InputBar(subject: ForumSubject, onSend: (String) -> Unit) {
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = ripple(color = Color(0x33FFFFFF)),
-                    role = Role.Button,
-                    onClickLabel = stringResource(R.string.forum_kirim_pesan)
+                    role = Role.Button
                 ) {
                     onSend(text.trim())
                     if (text.isNotBlank()) text = ""
