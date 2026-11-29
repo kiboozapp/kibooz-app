@@ -129,7 +129,8 @@ class VerifikasiEmailActivity : AppCompatActivity() {
         private const val EXTRA_EMAIL = "VERIFY_EMAIL"
         private const val EXTRA_SOURCE = "VERIFY_SOURCE"
         private const val EXTRA_RESEND_AFTER = "VERIFY_RESEND_AFTER_SECONDS"
-        private const val EXTRA_DEVICE_TOKEN = "VERIFY_DEVICE_TOKEN" // skipcq: SCT-A000 - the name of an Intent extra, not a secret
+        // Hanya nama extra Intent, bukan rahasia
+        private const val EXTRA_DEVICE_TOKEN = "VERIFY_DEVICE_TOKEN" // skipcq: SCT-A000
         private const val TICK_MILLIS = 1_000L
 
         /**
