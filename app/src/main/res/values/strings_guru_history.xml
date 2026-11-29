@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guru_history_judul">Riwayat Aktivitas Kelas</string>
+    <string name="guru_history_subjudul_memuat">Memuat catatan aktivitas kelas...</string>
+    <string name="guru_history_subjudul_kelas">Aktivitas %1$s</string>
+    <string name="guru_history_subjudul_jumlah">%1$s (%2$d catatan)</string>
+    <string name="guru_history_filter_semua">Semua</string>
+    <string name="guru_history_filter_mood">Mood Siswa</string>
+    <string name="guru_history_filter_panduan">Panduan Wali</string>
+    <string name="guru_history_filter_video">Video</string>
+    <string name="guru_history_memuat">Memuat riwayat aktivitas kelas...</string>
+    <string name="guru_history_kosong">Belum ada aktivitas tercatat untuk filter ini.</string>
+    <string name="guru_history_belum_tersedia">Riwayat lintas tanggal belum tersedia di server saat ini.</string>
+    <string name="guru_history_offline">Tidak dapat terhubung ke server.</string>
+    <string name="guru_history_badge_mood">Mood Siswa</string>
+    <string name="guru_history_badge_panduan">Panduan Wali</string>
+    <string name="guru_history_badge_video">Video Belajar</string>
+    <string name="guru_history_oleh">Oleh:</string>
+</resources>
