@@ -44,6 +44,8 @@ import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -169,11 +171,13 @@ private fun SearchBar(state: PickLocationState, actions: PickLocationActions) {
         BasicTextField(
             value = state.searchText,
             onValueChange = actions.onSearchText,
-            modifier = Modifier.weight(1f).height(42.dp),
+            // Petunjuk jadi nama kolom bagi pembaca layar, juga saat kolomnya sudah terisi seperti hint di EditText
+            modifier = Modifier.weight(1f).height(42.dp).semantics { contentDescription = hint },
             textStyle = textStyle,
             singleLine = true,
             cursorBrush = SolidColor(purple),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            // EditText di layar XML tidak mengoreksi otomatis nama sekolah atau jalan
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { actions.onSearch() }),
             decorationBox = { inner ->
                 Box(Modifier.padding(horizontal = 10.dp), contentAlignment = Alignment.CenterStart) {
@@ -247,8 +251,8 @@ private fun SearchResults(results: List<LocationSearchCandidate>, onPick: (Locat
                     modifier = Modifier.fillMaxWidth(),
                     color = colorResource(R.color.kibooz_text_secondary),
                     fontSize = 12.sp,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    // Di layar XML alamat yang lebih dari dua baris terpotong tanpa tanda elipsis
+                    maxLines = 2
                 )
             }
             if (index < results.lastIndex) {

@@ -1,6 +1,7 @@
 package com.nthb.kibooz.ui.location
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private const val LAT = -7.96662
@@ -51,6 +52,6 @@ class PickLocationScreenTest {
         val result = pickedAddress(long, LAT, LON)
 
         assertEquals(LocationAddressFormatter.clampAddress(long), result)
-        assertEquals(true, result.length <= ADDRESS_MAX)
+        assertTrue(result.length <= ADDRESS_MAX)
     }
 }
