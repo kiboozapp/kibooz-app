@@ -9,14 +9,14 @@ class ForumDiskusiHeaderTest {
 
     @Test
     fun `forum header uses class name directly instead of subject name`() {
-        assertEquals("Kelas Matahari", formatForumHeaderTitle("Kelas Matahari"))
-        assertEquals("Kelas SakuraTK-A", formatForumHeaderTitle("  Kelas SakuraTK-A  "))
+        assertEquals("Kelas Matahari", ForumSubjects.headerTitle("Kelas Matahari"))
+        assertEquals("Kelas SakuraTK-A", ForumSubjects.headerTitle("  Kelas SakuraTK-A  "))
     }
 
     @Test
     fun `forum header falls back to neutral class forum title when class name is absent`() {
-        assertEquals("Forum Diskusi Kelas", formatForumHeaderTitle(null))
-        assertEquals("Forum Diskusi Kelas", formatForumHeaderTitle("   "))
+        assertEquals("Forum Diskusi Kelas", ForumSubjects.headerTitle(null))
+        assertEquals("Forum Diskusi Kelas", ForumSubjects.headerTitle("   "))
     }
 
     @Test
