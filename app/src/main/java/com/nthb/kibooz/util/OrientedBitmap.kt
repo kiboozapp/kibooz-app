@@ -25,7 +25,7 @@ fun decodeOrientedBitmap(maxSide: Int = AvatarCropMath.MAX_DECODE_SIDE, open: ()
     }
 } catch (_: Exception) {
     null
-} catch (_: OutOfMemoryError) {
+} catch (_: OutOfMemoryError) { // skipcq: KT-W1064
     null
 }
 

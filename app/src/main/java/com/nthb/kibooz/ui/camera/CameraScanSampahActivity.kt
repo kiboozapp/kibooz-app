@@ -207,7 +207,7 @@ class CameraScanSampahActivity : AppCompatActivity() {
             } catch (e: IllegalStateException) {
                 analysisExecutor.execute { trashAnalyzer.close() }
                 showCameraError()
-            } catch (e: IllegalArgumentException) {
+            } catch (e: IllegalArgumentException) { // skipcq: KT-W1064
                 analysisExecutor.execute { trashAnalyzer.close() }
                 showCameraError()
             }

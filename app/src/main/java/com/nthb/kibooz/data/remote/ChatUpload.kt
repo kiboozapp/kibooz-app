@@ -95,7 +95,7 @@ class ExactLengthRequestBody(
         block()
     } catch (e: IOException) {
         throw ChatUploadSourceException("Sumber gagal dibaca", e)
-    } catch (e: RuntimeException) {
+    } catch (e: RuntimeException) { // skipcq: KT-W1064
         throw ChatUploadSourceException("Sumber gagal dibaca", e)
     }
 

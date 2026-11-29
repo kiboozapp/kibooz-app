@@ -222,7 +222,7 @@ class CameraScanMoodActivity : AppCompatActivity() {
             } catch (e: IllegalStateException) {
                 analysisExecutor.execute { moodAnalyzer.close() }
                 showCameraError()
-            } catch (e: IllegalArgumentException) {
+            } catch (e: IllegalArgumentException) { // skipcq: KT-W1064
                 analysisExecutor.execute { moodAnalyzer.close() }
                 showCameraError()
             }

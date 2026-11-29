@@ -56,9 +56,9 @@ private suspend fun <T, R> execute(
         block()
     } catch (e: JsonEncodingException) {
         return ApiResult.Failure(0, ERROR_MALFORMED_RESPONSE, e.message)
-    } catch (e: IOException) {
+    } catch (e: IOException) { // skipcq: KT-W1064
         return ApiResult.NetworkError(e)
-    } catch (e: JsonDataException) {
+    } catch (e: JsonDataException) { // skipcq: KT-W1064
         return ApiResult.Failure(0, ERROR_MALFORMED_RESPONSE, e.message)
     }
 
@@ -72,7 +72,7 @@ private suspend fun <T, R> execute(
         response.errorBody()?.source()?.let { moshi.adapter(ErrorBody::class.java).fromJson(it) }
     } catch (e: IOException) {
         null // JsonEncodingException ikut di sini: body bukan JSON
-    } catch (e: JsonDataException) {
+    } catch (e: JsonDataException) { // skipcq: KT-W1064
         null
     }
     val retryAfter = response.headers()["Retry-After"]?.trim()?.toLongOrNull()
