@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.ime
@@ -329,7 +330,7 @@ private fun InfoCard(state: DetailState, actions: DetailActions) {
                 if (state.isTeacher) {
                     Button(
                         onClick = actions.onCopyCode,
-                        modifier = Modifier.height(34.dp),
+                        modifier = Modifier.heightIn(min = 34.dp),
                         shape = RoundedCornerShape(18.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF2EDFD), contentColor = purple),
                         contentPadding = PaddingValues(horizontal = 14.dp)

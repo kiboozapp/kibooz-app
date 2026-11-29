@@ -12,6 +12,9 @@ import java.util.Locale
 
 private val IndonesianLocale: Locale = Locale.forLanguageTag("id-ID")
 
+private const val STATUS_COMPLETED = "completed"
+private const val STATUS_ONGOING = "ongoing"
+
 /** Ikon, deskripsi dan empat judul pertemuan bawaan satu mapel. */
 internal data class SubjectPreset(
     @DrawableRes val iconRes: Int,
@@ -116,8 +119,8 @@ internal data class ModuleStatusStyle(@StringRes val label: Int, val color: Colo
 
 /** [color] null berarti ungu tema, yang diambil dari sumber warna saat digambar. */
 internal fun moduleStatusStyle(status: String): ModuleStatusStyle = when (status) {
-    "completed" -> ModuleStatusStyle(R.string.detail_ui_status_selesai, Color(0xFF4CAF50), false)
-    "ongoing" -> ModuleStatusStyle(R.string.detail_ui_status_berlangsung, null, true)
+    STATUS_COMPLETED -> ModuleStatusStyle(R.string.detail_ui_status_selesai, Color(0xFF4CAF50), false)
+    STATUS_ONGOING -> ModuleStatusStyle(R.string.detail_ui_status_berlangsung, null, true)
     else -> ModuleStatusStyle(R.string.detail_ui_status_mendatang, Color(0xFF75718E), false)
 }
 
@@ -126,8 +129,8 @@ internal fun moduleStatusLine(label: String, date: String?): String = if (date !
 
 /** Modul yang terpilih sejak awal. Modul yang sedang berlangsung dahulu, bila tidak ada maka yang pertama. */
 internal fun defaultSelectedModule(modules: List<ModuleItem>): String? =
-    modules.firstOrNull { it.status == "ongoing" }?.id ?: modules.firstOrNull()?.id
+    modules.firstOrNull { it.status == STATUS_ONGOING }?.id ?: modules.firstOrNull()?.id
 
 /** Modul yang sedang berlangsung selalu tampil terpilih, di samping modul yang diketuk. */
 internal fun isModuleSelected(module: ModuleItem, selectedId: String?): Boolean =
-    module.id == selectedId || module.status == "ongoing"
+    module.id == selectedId || module.status == STATUS_ONGOING
