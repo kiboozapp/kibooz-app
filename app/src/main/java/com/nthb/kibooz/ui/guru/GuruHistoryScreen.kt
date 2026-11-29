@@ -119,7 +119,7 @@ internal fun GuruHistoryScreen(
                 HistoryBody.Empty -> Note(stringResource(R.string.guru_history_kosong))
                 HistoryBody.NotAvailable -> Note(stringResource(R.string.guru_history_belum_tersedia))
                 HistoryBody.Offline -> Note(stringResource(R.string.guru_history_offline))
-                is HistoryBody.Failed -> Note(body.message)
+                is HistoryBody.Failed -> Note(body.message.ifBlank { stringResource(R.string.riwayat_ui_gagal_default) })
             }
         }
     }

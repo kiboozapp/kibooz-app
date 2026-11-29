@@ -372,7 +372,7 @@ private fun CrossDate(body: WaliCrossBody) {
             WaliCrossBody.Empty -> Status(stringResource(R.string.wali_history_lintas_kosong))
             WaliCrossBody.NotAvailable -> Status(stringResource(R.string.wali_history_lintas_belum_aktif))
             WaliCrossBody.Offline -> Status(stringResource(R.string.wali_history_lintas_offline))
-            is WaliCrossBody.Failed -> Status(body.message)
+            is WaliCrossBody.Failed -> Status(body.message.ifBlank { stringResource(R.string.riwayat_ui_gagal_default) })
         }
     }
 }
