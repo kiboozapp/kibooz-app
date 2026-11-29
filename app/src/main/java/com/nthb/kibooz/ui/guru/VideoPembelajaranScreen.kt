@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -195,13 +196,14 @@ internal fun VideoPembelajaranScreen(state: VideoState, actions: VideoActions) {
             }
         }
         if (state.isTeacher) {
-            // Layar XML menambahkan inset ini ke margin tombol di atas bantalan root, jadi posisinya dua kali inset
+            // Layar XML menambahkan inset ini ke margin tombol di atas bantalan root, jadi posisinya dua kali inset.
+            // windowInsetsPadding tidak cukup, karena anak dari bantalan root menganggap inset itu sudah terpakai
+            val fabInset = bottomInsets.asPaddingValues().calculateBottomPadding()
             FloatingActionButton(
                 onClick = actions.onAdd,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .windowInsetsPadding(bottomInsets)
-                    .padding(end = 20.dp, bottom = 24.dp),
+                    .padding(end = 20.dp, bottom = 24.dp + fabInset),
                 containerColor = colorResource(R.color.kibooz_primary_purple),
                 contentColor = Color.White,
                 elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 8.dp)
@@ -249,7 +251,7 @@ private fun SearchBox(query: String, onQuery: (String) -> Unit) {
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
             decorationBox = { inner ->
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
-                    if (query.isEmpty()) Text(hint, color = HintColor, style = textStyle)
+                    if (query.isEmpty()) Text(hint, color = HintColor, style = textStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     inner()
                 }
             }
@@ -352,7 +354,12 @@ private fun LiveCard(video: VideoItem, isTeacher: Boolean, actions: VideoActions
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = stringResource(R.string.video_ui_putar),
-                modifier = Modifier.clickable(role = Role.Button, onClick = play),
+                modifier = Modifier.clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    role = Role.Button,
+                    onClick = play
+                ),
                 color = purple,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold
@@ -375,7 +382,13 @@ private fun ActionChip(label: String, textColor: Color, background: Color, onCli
             .padding(end = 8.dp)
             .background(background, ChipShape)
             .clip(ChipShape)
-            .clickable(role = Role.Button, onClick = onClick)
+            // Chip di layar XML hanya TextView berlatar, jadi ketukannya tanpa riak
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                role = Role.Button,
+                onClick = onClick
+            )
             .padding(horizontal = 10.dp, vertical = 4.dp),
         color = textColor,
         fontSize = 12.sp,
