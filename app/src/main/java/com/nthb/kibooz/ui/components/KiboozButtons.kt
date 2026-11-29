@@ -37,7 +37,7 @@ import com.nthb.kibooz.R
 
 private val buttonShape = RoundedCornerShape(28.dp)
 
-/** Tombol utama bergradasi ungu, sama dengan `bg_button_purple`. Seperti layar XML, tampilannya sama saat nonaktif. */
+/** Tombol utama bergradasi ungu, bersudut 28dp dengan gradasi mendatar #5D40B3 ke #7A5DC2. Seperti layar XML, tampilannya sama saat nonaktif. */
 @Composable
 fun KiboozPrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val gradient = Brush.horizontalGradient(

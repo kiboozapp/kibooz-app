@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.sp
 import com.nthb.kibooz.R
 
 /**
- * Bilah atas ungu dengan tombol kembali, sama dengan `bg_topbar_purple_gradient` setinggi 64dp, atau [height] bila
+ * Bilah atas ungu dengan tombol kembali, bergradasi mendatar setinggi 64dp, atau [height] bila
  * layar XML-nya lebih tinggi. [actions] ditaruh di ujung kanan, dan tiap tombolnya memakai area sentuh 48dp dengan ikon 24dp.
  */
 @Composable
