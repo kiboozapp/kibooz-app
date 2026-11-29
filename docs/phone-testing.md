@@ -24,6 +24,8 @@ Jika perubahannya memindahkan layar ke Compose, ambil dulu tangkapan layar versi
 
 Setiap build CI memakai kunci penandatanganan baru. Karena itu versi yang sudah terpasang harus dihapus lebih dulu. Tanpa itu, `adb install` menolak pemasangan di atasnya. Menghapus aplikasi juga menghapus data lokalnya, termasuk sesi masuk, jadi masuk lagi setelah memasang. Lewati langkah hapus jika belum ada versi yang terpasang.
 
+Pada sebagian Xiaomi, pemasangan baru lewat USB bisa memunculkan dialog dari aplikasi Security dengan tombol *Install* dan *Deny*. Dalam satu sesi, dialog itu muncul sekitar 4 detik setelah `adb install` dimulai. Jika dialog tidak diterima, pemasangan bisa gagal dengan `INSTALL_FAILED_USER_RESTRICTED`. Karena versi lama sudah dihapus, ponsel lalu tidak punya aplikasi sama sekali. Perhatikan layar ponsel saat memasang, atau siapkan seseorang untuk menekan *Install* saat dialog muncul. Pembaruan di atas versi yang bertanda tangan sama biasanya tidak diblokir.
+
 ```bash
 adb uninstall com.nthb.kibooz
 gh run download <id run> --repo kiboozapp/kibooz-app -n kibooz-debug-apk -D apk
@@ -31,8 +33,6 @@ adb install apk/app-debug.apk
 ```
 
 APK rilis dari halaman Releases GitHub ditandatangani dengan kunci rilis, bukan kunci debug. Karena itu APK rilis juga tidak bisa menimpa versi debug, dan versi debug harus dihapus lebih dulu.
-
-Pada sebagian Xiaomi, pemasangan baru lewat USB bisa memunculkan dialog dari aplikasi Security dengan tombol *Install* dan *Deny*. Dalam satu sesi, dialog itu muncul sekitar 4 detik setelah `adb install` dimulai. Jika dialog tidak diterima, pemasangan bisa gagal dengan `INSTALL_FAILED_USER_RESTRICTED`. Karena versi lama sudah dihapus, ponsel lalu tidak punya aplikasi sama sekali. Perhatikan layar ponsel saat memasang, atau siapkan seseorang untuk menekan *Install* saat dialog muncul. Pembaruan di atas versi yang bertanda tangan sama biasanya tidak diblokir.
 
 ## Server yang dipakai
 
