@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.8.1](https://github.com/kiboozapp/kibooz-app/compare/v0.8.0...v0.8.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* **ui:** darken muted and hint text to pass AA contrast ([970db8b](https://github.com/kiboozapp/kibooz-app/commit/970db8b1500d83df3f953e1ed984fe261645211f))
+* **ui:** darken muted and hint text to pass AA contrast ([#212](https://github.com/kiboozapp/kibooz-app/issues/212)) ([6122d13](https://github.com/kiboozapp/kibooz-app/commit/6122d139ad6be0e43293525107b6fcfb9606f7ca))
+* **ui:** use a darker gray for text on lavender cards and the P4 badge ([0b70e39](https://github.com/kiboozapp/kibooz-app/commit/0b70e39997c98c42f1df1c2e902776ae2c1d2f43))
+
 ## [0.8.0](https://github.com/kiboozapp/kibooz-app/compare/v0.7.0...v0.8.0) (2026-11-29)
 
 
