@@ -11,7 +11,7 @@ Halaman ini menjelaskan cara menguji perubahan layar di ponsel asli. Tes unit di
 ## Menyiapkan ponsel
 
 1. Pakai ponsel dengan Android 7.0 (API 24) atau lebih baru. Aplikasi ini menargetkan API 35, jadi satu ponsel dengan Android 15 (API 35) atau lebih baru juga berguna untuk memeriksa tepi layar.
-2. Aktifkan opsi pengembang dan *USB debugging*. Sebagian ponsel, seperti Xiaomi, punya sakelar tambahan untuk memasang aplikasi lewat USB. Jika `adb install` ditolak dengan `INSTALL_FAILED_USER_RESTRICTED`, nyalakan sakelar itu lalu coba lagi.
+2. Aktifkan opsi pengembang dan *USB debugging*. Sebagian ponsel, seperti Xiaomi, punya sakelar tambahan untuk memasang aplikasi lewat USB. Jika `adb install` ditolak dengan `INSTALL_FAILED_USER_RESTRICTED`, nyalakan sakelar itu lalu coba lagi. Galat ini juga muncul jika dialog pemasangan dari aplikasi Security tidak diterima, seperti dijelaskan di bagian "Mendapatkan APK debug".
 3. Hubungkan ponsel dan periksa dengan `adb devices`. Perangkat harus tampil sebagai `device`, bukan `unauthorized`.
 
 ## Mendapatkan APK debug
@@ -24,11 +24,15 @@ Jika perubahannya memindahkan layar ke Compose, ambil dulu tangkapan layar versi
 
 Setiap build CI memakai kunci penandatanganan baru. Karena itu versi yang sudah terpasang harus dihapus lebih dulu. Tanpa itu, `adb install` menolak pemasangan di atasnya. Menghapus aplikasi juga menghapus data lokalnya, termasuk sesi masuk, jadi masuk lagi setelah memasang. Lewati langkah hapus jika belum ada versi yang terpasang.
 
+Pada sebagian Xiaomi, pemasangan baru lewat USB bisa memunculkan dialog dari aplikasi Security dengan tombol *Install* dan *Deny*. Dalam satu sesi, dialog itu muncul sekitar 4 detik setelah `adb install` dimulai. Jika dialog tidak diterima, pemasangan bisa gagal dengan `INSTALL_FAILED_USER_RESTRICTED`. Karena versi lama sudah dihapus, ponsel lalu tidak punya aplikasi sama sekali. Perhatikan layar ponsel saat memasang, atau siapkan seseorang untuk menekan *Install* saat dialog muncul. Pembaruan di atas versi yang bertanda tangan sama biasanya tidak diblokir.
+
 ```bash
 adb uninstall com.nthb.kibooz
 gh run download <id run> --repo kiboozapp/kibooz-app -n kibooz-debug-apk -D apk
 adb install apk/app-debug.apk
 ```
+
+APK rilis dari halaman Releases GitHub ditandatangani dengan kunci rilis, bukan kunci debug. Karena itu APK rilis juga tidak bisa menimpa versi debug, dan versi debug harus dihapus lebih dulu.
 
 ## Server yang dipakai
 
