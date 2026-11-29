@@ -5,6 +5,8 @@ buildscript {
             classpath("org.freemarker:freemarker:2.3.35")
             // AGP 9 membawa Bouncy Castle 1.80.2 yang terkena GHSA-9pwp-9qqc-pr26 dan GHSA-qp49-qgx5-5m26. Hapus saat AGP memakai versi 1.85 atau lebih baru.
             classpath("org.bouncycastle:bcprov-jdk18on:1.85.2")
+            // AGP 9 membawa Guava 33.4.0-jre yang terkena GHSA-xxph-c9ww-hj94. Hapus saat AGP memakai versi 33.7.2 atau lebih baru.
+            classpath("com.google.guava:guava:33.7.2-jre")
         }
     }
 }
