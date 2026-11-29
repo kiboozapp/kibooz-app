@@ -309,7 +309,7 @@ private fun EmptyState() {
             painter = painterResource(R.drawable.ic_search),
             contentDescription = null,
             modifier = Modifier.size(80.dp),
-            tint = colorResource(R.color.kibooz_text_muted)
+            tint = colorResource(R.color.kibooz_disabled_gray)
         )
         Text(
             text = stringResource(R.string.review_kosong_judul),

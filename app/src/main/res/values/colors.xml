@@ -21,7 +21,9 @@
     <color name="kibooz_text_primary">#1E1B4B</color>
     <color name="kibooz_text_dark">#1E1B4B</color>
     <color name="kibooz_text_secondary">#6B7280</color>
-    <color name="kibooz_text_muted">#9CA3AF</color>
+    <color name="kibooz_text_muted">#6B7280</color>
+    <color name="kibooz_disabled_gray">#9CA3AF</color>
+    <color name="kibooz_text_on_tint">#4B5563</color>
     <color name="kibooz_text_on_purple">#FFFFFF</color>
 
     <!-- 4 Mood Colors -->
@@ -65,7 +67,7 @@
 
     <!-- Layar profil -->
     <color name="kibooz_profile_name">#221C38</color>
-    <color name="kibooz_profile_muted">#7A7593</color>
+    <color name="kibooz_profile_muted">#6F6A8A</color>
     <color name="kibooz_profile_subtitle">#6B6685</color>
     <color name="kibooz_profile_label">#75718E</color>
     <color name="kibooz_profile_info_border">#ECEAF5</color>

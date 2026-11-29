@@ -149,7 +149,7 @@ internal fun DetailKelasScreen(state: DetailState, actions: DetailActions) {
                     title = state.forumTitle,
                     titleColor = colorResource(R.color.kibooz_primary_purple),
                     subtitle = state.forumSubtitle,
-                    subtitleColor = colorResource(R.color.kibooz_text_muted),
+                    subtitleColor = colorResource(R.color.kibooz_text_on_tint),
                     arrowTint = colorResource(R.color.kibooz_primary_purple),
                     onClick = actions.onForum
                 )
@@ -475,19 +475,20 @@ private data class MeetingStyle(
 )
 
 /** Warna yang dipilih saat digambar, supaya ungu tema dan abu-abu teks diambil dari sumber warna. */
-private enum class Tone { Purple, Muted, Green, White }
+private enum class Tone { Purple, Muted, Slate, Green, White }
 
 private val MeetingStyles = listOf(
     MeetingStyle("P1", false, Tone.Purple, Tone.Green, false, Tone.Muted),
     MeetingStyle("P2", false, Tone.Purple, Tone.Green, false, Tone.Muted),
     MeetingStyle("P3", true, Tone.White, Tone.Purple, true, Tone.Purple),
-    MeetingStyle("P4", false, Tone.Muted, Tone.Muted, false, Tone.Muted)
+    MeetingStyle("P4", false, Tone.Slate, Tone.Muted, false, Tone.Muted)
 )
 
 @Composable
 private fun Tone.color(): Color = when (this) {
     Tone.Purple -> colorResource(R.color.kibooz_primary_purple)
     Tone.Muted -> colorResource(R.color.kibooz_text_muted)
+    Tone.Slate -> colorResource(R.color.kibooz_text_on_tint)
     Tone.Green -> Green
     Tone.White -> Color.White
 }
