@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="detail_ui_daftar_peserta_cd">Daftar Peserta Kelas</string>
+    <string name="detail_ui_bagikan_cd">Bagikan Kelas</string>
+    <string name="detail_ui_kode_label">Kode Kelas:</string>
+    <string name="detail_ui_salin">Salin Kode</string>
+    <string name="detail_ui_tab_modul">Modul (%1$d)</string>
+    <string name="detail_ui_tab_video">Video Belajar</string>
+    <string name="detail_ui_tab_forum">Forum Diskusi</string>
+    <string name="detail_ui_tab_peserta">Peserta Kelas (%1$d)</string>
+    <string name="detail_ui_peserta_judul">Daftar Peserta Kelas</string>
+    <string name="detail_ui_modul_judul">Daftar Modul Pertemuan</string>
+    <string name="detail_ui_tambah_modul">+ Tambah Modul</string>
+    <string name="detail_ui_pertemuan_judul">Pertemuan %1$d: %2$s</string>
+    <string name="detail_ui_status_selesai">Selesai</string>
+    <string name="detail_ui_status_berlangsung">Sedang Berlangsung</string>
+    <string name="detail_ui_status_mendatang">Mendatang</string>
+    <string name="detail_ui_baris_selesai">Selesai • %1$s • Materi Diselesaikan</string>
+    <string name="detail_ui_baris_aktif">Sedang Berlangsung • %1$s • Sesi Aktif Hari Ini</string>
+    <string name="detail_ui_baris_mendatang">Mendatang • %1$s • Terjadwal</string>
+    <string name="detail_ui_edit">Edit</string>
+    <string name="detail_ui_hapus">Hapus</string>
+    <string name="detail_ui_forum_memuat">Memuat diskusi wali murid &amp; guru...</string>
+</resources>

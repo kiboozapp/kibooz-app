@@ -4,48 +4,39 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.InputType
-import android.view.Gravity
-import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
-import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.compose.setContent
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.res.ResourcesCompat
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.card.MaterialCardView
 import com.nthb.kibooz.R
 import com.nthb.kibooz.appContainer
 import com.nthb.kibooz.data.remote.ApiResult
 import com.nthb.kibooz.data.remote.ModuleItem
 import com.nthb.kibooz.data.session.Role
-import com.nthb.kibooz.databinding.ActivityDetailKelasBinding
+import com.nthb.kibooz.ui.theme.KiboozTheme
 import com.nthb.kibooz.util.ClassCode
 import com.nthb.kibooz.util.ClassTeacherSummary
 import com.nthb.kibooz.util.ClassTeachers
 import com.nthb.kibooz.util.ForumSubjects
-import com.nthb.kibooz.util.InsetsUtil
-import com.nthb.kibooz.util.TimeFormat
+import java.util.Date
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
-import java.util.Locale
 
 class DetailKelasActivity : AppCompatActivity() {
 
     private val teacherTexts by lazy { ClassTeacherTexts.of(this) }
 
-    private val binding by lazy { ActivityDetailKelasBinding.inflate(layoutInflater) }
     private var activeClassId: String? = null
     private var resolvedRombelName: String? = null
     private var isTeacherRole: Boolean = true
@@ -60,15 +51,40 @@ class DetailKelasActivity : AppCompatActivity() {
     private var activeSubjectCode: String? = null
     private var teachersJob: Job? = null
 
+    private var ui by mutableStateOf(
+        DetailState(
+            title = "",
+            subject = "",
+            teacherLine = "",
+            preset = resolveSubjectPreset("", ""),
+            isTeacher = false,
+            forumTitle = "",
+            forumSubtitle = "",
+            pesertaSubtitle = ""
+        )
+    )
+
+    // Dibuat sekali, supaya layar tidak menggambar ulang isinya hanya karena objek aksi baru
+    private val actions by lazy {
+        DetailActions(
+            onBack = ::finish,
+            onShare = ::shareClassCode,
+            onPeserta = { openPesertaKelas(currentNamaKelas) },
+            onPesertaTab = { openPesertaKelas(currentNamaKelas, currentKodeKelas) },
+            onForum = { openForumDiskusi(currentKodeKelas) },
+            onVideo = ::openVideo,
+            onModulTab = { Toast.makeText(this, "Menampilkan daftar modul", Toast.LENGTH_SHORT).show() },
+            onCopyCode = ::copyClassCode,
+            onAddModule = { showModuleFormDialog() },
+            onMeeting = ::selectMeeting,
+            onModule = ::selectDynamicModule,
+            onEditModule = { showModuleFormDialog(it) },
+            onDeleteModule = ::confirmDeleteModule
+        )
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(binding.root)
-
-        InsetsUtil.applySystemBarInsets(
-            root = binding.root,
-            headerView = binding.clTopBar,
-            fab = binding.fabTambahModul
-        )
 
         val rawKodeKelas = intent.getStringExtra("KODE_KELAS").orEmpty()
         val namaKelas = intent.getStringExtra("NAMA_KELAS") ?: "Seni & Kreativitas"
@@ -83,8 +99,6 @@ class DetailKelasActivity : AppCompatActivity() {
         // Role-Gating: Wali murid hanya memantau modul dan aktivitas, Guru dapat mengelola modul dan menyalin kode
         val sessionUser = appContainer.authRepository.session.value?.user
         isTeacherRole = sessionUser?.role == Role.GURU
-        binding.fabTambahModul.visibility = if (isTeacherRole) View.VISIBLE else View.GONE
-        binding.btnSalinKode.visibility = if (isTeacherRole) View.VISIBLE else View.GONE
 
         val kodeKelas = if (rawKodeKelas.isNotBlank() && (ClassCode.normalize(rawKodeKelas) != null || !rawKodeKelas.contains("-"))) {
             rawKodeKelas.trim()
@@ -100,8 +114,14 @@ class DetailKelasActivity : AppCompatActivity() {
         currentKodeKelas = kodeKelas
         currentNamaKelas = namaKelas
         setupViews(kodeKelas, namaKelas, initialCount)
+
+        setContent {
+            KiboozTheme {
+                DetailKelasScreen(ui, actions)
+            }
+        }
+
         setupDynamicMeetingSchedule(initialCount)
-        setupListeners(kodeKelas, namaKelas)
         loadClassData(kodeKelas, namaKelas)
         hasInitialized = true
     }
@@ -148,8 +168,7 @@ class DetailKelasActivity : AppCompatActivity() {
             }
 
             resolvedRombelName?.let { className ->
-                binding.tvTitleBar.text = className
-                binding.tvTitleForumDiskusi.text = ForumSubjects.bannerTitle(className, activeSubjectCode)
+                ui = ui.copy(title = className, forumTitle = ForumSubjects.bannerTitle(className, activeSubjectCode))
             }
 
             val classId = activeClassId
@@ -188,15 +207,16 @@ class DetailKelasActivity : AppCompatActivity() {
     }
 
     private fun updateForumBanner(threadCount: Int) {
-        binding.tvSubForumDiskusi.text = ForumSubjects.bannerSubtitle(threadCount, activeSubjectCode)
+        ui = ui.copy(forumSubtitle = ForumSubjects.bannerSubtitle(threadCount, activeSubjectCode))
     }
 
     private fun updatePesertaBanner(studentCount: Int) {
         lastStudentCount = studentCount
-        binding.tabAnggota.text = "Peserta Kelas ($studentCount)"
-        binding.tvTitleDaftarPeserta.text = "Daftar Peserta Kelas"
-        val countText = "$studentCount Siswa Terdaftar"
-        binding.tvSubDaftarPeserta.text = teacherTexts.bannerCount(resolvedTeachers.size, countText)
+        val countText = getString(R.string.peserta_ui_siswa_jumlah, studentCount)
+        ui = ui.copy(
+            studentCount = studentCount,
+            pesertaSubtitle = teacherTexts.bannerCount(resolvedTeachers.size, countText)
+        )
     }
 
     private fun loadClassTeachers(classId: String) {
@@ -221,250 +241,91 @@ class DetailKelasActivity : AppCompatActivity() {
                 else -> return@launch
             }
             resolvedTeachers = finalTeachers
-            binding.tvPengajar.text = teacherTexts.pengajarLine(finalTeachers.map { it.fullName })
+            ui = ui.copy(teacherLine = teacherTexts.pengajarLine(finalTeachers.map { it.fullName }))
             updatePesertaBanner(lastStudentCount)
         }
     }
 
     private fun setupDynamicMeetingSchedule(studentCount: Int) {
-        val calendar = Calendar.getInstance()
-        val dateFormat = SimpleDateFormat("d MMM yyyy", Locale("id", "ID"))
-        val dateToday = dateFormat.format(calendar.time)
-
-        // Pertemuan 3: Terjadwal sebagai pertemuan aktif hari ini
-        binding.tvStatusModul3.text = "Sedang Berlangsung • $dateToday • Sesi Aktif Hari Ini"
-
-        // Pertemuan 2: Selesai 7 hari lalu
-        calendar.add(Calendar.DAY_OF_YEAR, -7)
-        val dateP2 = dateFormat.format(calendar.time)
-        binding.tvStatusModul2.text = "Selesai • $dateP2 • Materi Diselesaikan"
-
-        // Pertemuan 1: Selesai 14 hari lalu
-        calendar.add(Calendar.DAY_OF_YEAR, -7)
-        val dateP1 = dateFormat.format(calendar.time)
-        binding.tvStatusModul1.text = "Selesai • $dateP1 • Materi Diselesaikan"
-
-        // Pertemuan 4: Mendatang 7 hari ke depan
-        calendar.time = Date()
-        calendar.add(Calendar.DAY_OF_YEAR, 7)
-        val dateP4 = dateFormat.format(calendar.time)
-        binding.tvStatusModul4.text = "Mendatang • $dateP4 • Terjadwal"
-
-        highlightSelectedMeeting(selectedMeetingIndex)
+        ui = ui.copy(
+            meetingLines = meetingLines(
+                now = Date(),
+                done = { getString(R.string.detail_ui_baris_selesai, it) },
+                active = { getString(R.string.detail_ui_baris_aktif, it) },
+                upcoming = { getString(R.string.detail_ui_baris_mendatang, it) }
+            ),
+            selectedMeeting = selectedMeetingIndex
+        )
         loadClassModules()
     }
 
-    private fun highlightSelectedMeeting(index: Int) {
+    private fun selectMeeting(index: Int) {
         selectedMeetingIndex = index
-        val purpleColor = getColor(R.color.kibooz_primary_purple)
-        val defaultColor = getColor(R.color.kibooz_border)
+        ui = ui.copy(selectedMeeting = index)
+        Toast.makeText(
+            this,
+            "Pertemuan $index Aktif: ${ui.preset.moduleTitles[index - 1]} (${ui.meetingLines[index - 1]})",
+            Toast.LENGTH_SHORT
+        ).show()
+    }
 
-        val cards = listOf(
-            binding.cardModul1,
-            binding.cardModul2,
-            binding.cardModul3,
-            binding.cardModul4
-        )
-
-        cards.forEachIndexed { i, card ->
-            if (i + 1 == index) {
-                card.strokeColor = purpleColor
-                card.strokeWidth = (2 * resources.displayMetrics.density).toInt()
-                card.cardElevation = 6 * resources.displayMetrics.density
-            } else {
-                card.strokeColor = defaultColor
-                card.strokeWidth = (1 * resources.displayMetrics.density).toInt()
-                card.cardElevation = 2 * resources.displayMetrics.density
-            }
-        }
+    private fun selectDynamicModule(module: ModuleItem) {
+        selectedModuleId = module.id
+        renderDynamicModules(loadedModules)
+        Toast.makeText(this, "Pertemuan ${module.meetingNumber}: ${module.title}", Toast.LENGTH_SHORT).show()
     }
 
     /** Baris kode dan tombol bagikan hanya tampil jika server memberi kode. */
     private fun showClassCode(code: String) {
         currentKodeKelas = code
-        binding.tvKodeKelas.text = code
-        val rowVisibility = if (code.isNotBlank()) View.VISIBLE else View.GONE
-        binding.dividerKodeKelas.visibility = rowVisibility
-        binding.rowKodeKelas.visibility = rowVisibility
-        binding.ivShareKelas.visibility = if (isTeacherRole && code.isNotBlank()) View.VISIBLE else View.GONE
+        ui = ui.copy(code = code)
     }
 
     private fun setupViews(kodeKelas: String, namaKelas: String, initialCount: Int) {
         val rombelName = resolvedRombelName
-        binding.tvTitleBar.text = rombelName ?: "Detail $namaKelas"
-        binding.tvTitleForumDiskusi.text = rombelName?.let { "Ruang Diskusi $it" } ?: "Ruang Diskusi Kelas Aktif"
-        binding.tvNamaKelas.text = namaKelas
-        showClassCode(kodeKelas)
-        binding.tabModul.text = "Modul (4)"
         val sessionUser = appContainer.authRepository.session.value?.user
         resolvedTeachers = ClassTeachers.mergeWithSessionFallback(resolvedTeachers, sessionUser)
-        binding.tvPengajar.text = teacherTexts.pengajarLine(resolvedTeachers.map { it.fullName })
-        updatePesertaBanner(initialCount)
-        applySubjectPreset(kodeKelas, namaKelas)
+        lastStudentCount = initialCount
+        ui = DetailState(
+            title = rombelName ?: "Detail $namaKelas",
+            subject = namaKelas,
+            teacherLine = teacherTexts.pengajarLine(resolvedTeachers.map { it.fullName }),
+            preset = resolveSubjectPreset(kodeKelas, namaKelas),
+            isTeacher = isTeacherRole,
+            code = kodeKelas,
+            forumTitle = rombelName?.let { "Ruang Diskusi $it" } ?: "Ruang Diskusi Kelas Aktif",
+            forumSubtitle = getString(R.string.detail_ui_forum_memuat),
+            pesertaSubtitle = teacherTexts.bannerCount(
+                resolvedTeachers.size,
+                getString(R.string.peserta_ui_siswa_jumlah, initialCount)
+            ),
+            studentCount = initialCount
+        )
     }
 
-    private data class SubjectPreset(
-        val iconRes: Int,
-        val description: String,
-        val moduleTitles: List<String>
-    )
-
-    private fun applySubjectPreset(kodeKelas: String, namaKelas: String) {
-        val preset = resolveSubjectPreset(kodeKelas, namaKelas)
-        binding.ivMapelIcon.setImageResource(preset.iconRes)
-        binding.tvDeskripsiKelas.text = preset.description
-        binding.tvTitleModul1.text = preset.moduleTitles[0]
-        binding.tvTitleModul2.text = preset.moduleTitles[1]
-        binding.tvTitleModul3.text = preset.moduleTitles[2]
-        binding.tvTitleModul4.text = preset.moduleTitles[3]
+    private fun copyClassCode() {
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val clip = ClipData.newPlainText("Kode Kelas", currentKodeKelas)
+        clipboard.setPrimaryClip(clip)
+        Toast.makeText(this, "Kode Kelas $currentKodeKelas berhasil disalin!", Toast.LENGTH_SHORT).show()
     }
 
-    private fun resolveSubjectPreset(kodeKelas: String, namaKelas: String): SubjectPreset {
-        val matches: (String, List<String>) -> Boolean = { prefix, keywords ->
-            kodeKelas.startsWith(prefix) || keywords.any { namaKelas.contains(it, ignoreCase = true) }
+    private fun shareClassCode() {
+        val shareIntent = Intent().apply {
+            action = Intent.ACTION_SEND
+            putExtra(Intent.EXTRA_TEXT, "Ayo bergabung ke kelas Kibooz $currentNamaKelas dengan kode: $currentKodeKelas")
+            type = "text/plain"
         }
-        return when {
-            matches("BHS", listOf("Bahasa")) -> SubjectPreset(
-                R.drawable.img_mapel_bahasa,
-                "Mengenalkan kosakata baru, bercerita bergambar, dan melatih kepercayaan diri anak dalam berkomunikasi.",
-                listOf(
-                    "Pertemuan 1: Mengenal Huruf Vokal & Konsonan",
-                    "Pertemuan 2: Bercerita Bergambar Bersama Teman",
-                    "Pertemuan 3: Mengeja Kata Sederhana",
-                    "Pertemuan 4: Menyanyi Lagu Kata Ajaib"
-                )
-            )
-            matches("LOG", listOf("Logika", "Berpikir")) -> SubjectPreset(
-                R.drawable.img_mapel_logika,
-                "Mengasah kemampuan berpikir kritis melalui pengenalan pola, berhitung benda, dan perbandingan ukuran.",
-                listOf(
-                    "Pertemuan 1: Mengenal Pola Bentuk Geometri",
-                    "Pertemuan 2: Menghitung Benda 1 sampai 10",
-                    "Pertemuan 3: Membandingkan Ukuran Besar & Kecil",
-                    "Pertemuan 4: Teka-Teki Warna & Urutan"
-                )
-            )
-            matches("MOT", listOf("Motorik", "Fisik")) -> SubjectPreset(
-                R.drawable.img_mapel_motorik,
-                "Melatih koordinasi gerak kasar dan halus anak lewat senam ceria, permainan ketangkasan, dan origami.",
-                listOf(
-                    "Pertemuan 1: Gerak Jalan Seimbang & Senam Ceria",
-                    "Pertemuan 2: Melipat Kertas Origami Hewan",
-                    "Pertemuan 3: Menangkap & Melempar Bola Karet",
-                    "Pertemuan 4: Meronce Manik-Manik & Tali Sepatu"
-                )
-            )
-            matches("AGM", listOf("Agama", "Moral")) -> SubjectPreset(
-                R.drawable.img_mapel_agama,
-                "Menanamkan akhlak mulia, kebiasaan berdoa harian, berbagi bersama sahabat, dan rasa syukur setiap hari.",
-                listOf(
-                    "Pertemuan 1: Mengenal Doa Harian & Bersyukur",
-                    "Pertemuan 2: Berbagi Bekal dengan Sahabat",
-                    "Pertemuan 3: Menghormati Orang Tua & Guru",
-                    "Pertemuan 4: Menjaga Kebersihan Tempat Ibadah"
-                )
-            )
-            matches("SOS", listOf("Sosial", "Emotional", "Emosional")) -> SubjectPreset(
-                R.drawable.img_mapel_sosial,
-                "Membantu anak mengenali dan mengelola emosi, bekerja sama dalam kelompok, serta bersikap sopan santun.",
-                listOf(
-                    "Pertemuan 1: Mengenali Perasaan Bahagia & Sedih",
-                    "Pertemuan 2: Mengungkapkan Keinginan dengan Sopan",
-                    "Pertemuan 3: Bekerja Sama dalam Permainan Kelompok",
-                    "Pertemuan 4: Mengucapkan Maaf dan Terima Kasih"
-                )
-            )
-            else -> SubjectPreset(
-                R.drawable.img_mapel_seni,
-                "Aktivitas menggambar emosi, mewarnai suasana hati, dan kerajinan daur ulang kreatif untuk mengenalkan emosi si kecil.",
-                listOf(
-                    "Pertemuan 1: Mengenal Warna Emosiku",
-                    "Pertemuan 2: Menggambar Ekspresi Senang & Sedih",
-                    "Pertemuan 3: Kolase Kertas Daur Ulang",
-                    "Pertemuan 4: Pameran Karya Seni Bersama"
-                )
-            )
-        }
+        startActivity(Intent.createChooser(shareIntent, "Bagikan Kode Kelas"))
     }
 
-    private fun setupListeners(kodeKelas: String, namaKelas: String) {
-        binding.ivBack.setOnClickListener {
-            finish()
+    private fun openVideo() {
+        val intent = Intent(this, VideoPembelajaranActivity::class.java).apply {
+            putExtra("NAMA_KELAS", currentNamaKelas)
+            putExtra("CLASS_ID", activeClassId)
+            putExtra("KODE_KELAS", currentKodeKelas)
         }
-
-        binding.btnSalinKode.setOnClickListener {
-            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            val clip = ClipData.newPlainText("Kode Kelas", currentKodeKelas)
-            clipboard.setPrimaryClip(clip)
-            Toast.makeText(this, "Kode Kelas $currentKodeKelas berhasil disalin!", Toast.LENGTH_SHORT).show()
-        }
-
-        binding.ivShareKelas.setOnClickListener {
-            val shareIntent = Intent().apply {
-                action = Intent.ACTION_SEND
-                putExtra(Intent.EXTRA_TEXT, "Ayo bergabung ke kelas Kibooz $namaKelas dengan kode: $currentKodeKelas")
-                type = "text/plain"
-            }
-            startActivity(Intent.createChooser(shareIntent, "Bagikan Kode Kelas"))
-        }
-
-        // Navigasi ke Peserta Kelas (Hamburger Menu, Quick Card, & Tab)
-        binding.ivMenuKelas.setOnClickListener {
-            openPesertaKelas(namaKelas)
-        }
-        binding.cardQuickPeserta.setOnClickListener {
-            openPesertaKelas(namaKelas)
-        }
-        binding.tvPengajar.setOnClickListener {
-            openPesertaKelas(namaKelas)
-        }
-
-        // Navigasi ke Forum Diskusi
-        binding.cardQuickForum.setOnClickListener {
-            openForumDiskusi(currentKodeKelas)
-        }
-        binding.tabForum.setOnClickListener {
-            openForumDiskusi(currentKodeKelas)
-        }
-
-        // Tab switches
-        binding.tabModul.setOnClickListener {
-            Toast.makeText(this, "Menampilkan daftar modul", Toast.LENGTH_SHORT).show()
-        }
-        binding.tabVideo.setOnClickListener {
-            val intent = Intent(this, VideoPembelajaranActivity::class.java).apply {
-                putExtra("NAMA_KELAS", namaKelas)
-                putExtra("CLASS_ID", activeClassId)
-                putExtra("KODE_KELAS", currentKodeKelas)
-            }
-            startActivity(intent)
-        }
-        binding.tabAnggota.setOnClickListener {
-            openPesertaKelas(namaKelas, currentKodeKelas)
-        }
-
-        binding.fabTambahModul.setOnClickListener {
-            showModuleFormDialog()
-        }
-
-        // Interaktivitas kartu pertemuan modul
-        binding.cardModul1.setOnClickListener {
-            selectModule(1, binding.tvTitleModul1.text.toString(), binding.tvStatusModul1.text.toString())
-        }
-        binding.cardModul2.setOnClickListener {
-            selectModule(2, binding.tvTitleModul2.text.toString(), binding.tvStatusModul2.text.toString())
-        }
-        binding.cardModul3.setOnClickListener {
-            selectModule(3, binding.tvTitleModul3.text.toString(), binding.tvStatusModul3.text.toString())
-        }
-        binding.cardModul4.setOnClickListener {
-            selectModule(4, binding.tvTitleModul4.text.toString(), binding.tvStatusModul4.text.toString())
-        }
-    }
-
-    private fun selectModule(index: Int, title: String, status: String) {
-        highlightSelectedMeeting(index)
-        Toast.makeText(this, "Pertemuan $index Aktif: $title ($status)", Toast.LENGTH_SHORT).show()
+        startActivity(intent)
     }
 
     private fun openPesertaKelas(namaKelas: String, kodeKelas: String? = null) {
@@ -521,197 +382,12 @@ class DetailKelasActivity : AppCompatActivity() {
     }
 
     private fun showFallbackModules() {
-        binding.tabModul.text = "Modul (4)"
-        binding.llDynamicModules.visibility = View.GONE
-        binding.llDynamicModules.removeAllViews()
-        binding.cardModul1.visibility = View.VISIBLE
-        binding.cardModul2.visibility = View.VISIBLE
-        binding.cardModul3.visibility = View.VISIBLE
-        binding.cardModul4.visibility = View.VISIBLE
+        ui = ui.copy(modules = emptyList())
     }
 
     private fun renderDynamicModules(modules: List<ModuleItem>) {
-        binding.tabModul.text = "Modul (${modules.size})"
-        binding.cardModul1.visibility = View.GONE
-        binding.cardModul2.visibility = View.GONE
-        binding.cardModul3.visibility = View.GONE
-        binding.cardModul4.visibility = View.GONE
-        binding.llDynamicModules.visibility = View.VISIBLE
-        binding.llDynamicModules.removeAllViews()
-
-        if (selectedModuleId == null) {
-            selectedModuleId = modules.firstOrNull { it.status == "ongoing" }?.id ?: modules.firstOrNull()?.id
-        }
-
-        modules.forEach { module ->
-            binding.llDynamicModules.addView(buildDynamicModuleCard(module))
-        }
-    }
-
-    private fun buildDynamicModuleCard(module: ModuleItem): MaterialCardView {
-        val density = resources.displayMetrics.density
-        val font = ResourcesCompat.getFont(this, R.font.baloo2)
-        val primaryPurple = ContextCompat.getColor(this, R.color.kibooz_primary_purple)
-        val borderColor = ContextCompat.getColor(this, R.color.kibooz_border)
-        val isSelected = module.id == selectedModuleId || module.status == "ongoing"
-
-        val card = MaterialCardView(this).apply {
-            radius = 16 * density
-            cardElevation = 2 * density
-            setCardBackgroundColor(Color.WHITE)
-            strokeColor = if (isSelected) primaryPurple else borderColor
-            strokeWidth = (if (isSelected) 1.5f * density else density).toInt()
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                bottomMargin = (8 * density).toInt()
-            }
-            setOnClickListener {
-                selectedModuleId = module.id
-                renderDynamicModules(loadedModules)
-                Toast.makeText(
-                    this@DetailKelasActivity,
-                    "Pertemuan ${module.meetingNumber}: ${module.title}",
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-        }
-
-        val outer = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            val pad = (14 * density).toInt()
-            setPadding(pad, pad, pad, pad)
-        }
-
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-
-        val badgeSize = (38 * density).toInt()
-        val pBadge = TextView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(badgeSize, badgeSize)
-            gravity = Gravity.CENTER
-            text = "P${module.meetingNumber}"
-            textSize = 15f
-            typeface = font
-            paint.isFakeBoldText = true
-            if (isSelected) {
-                setBackgroundResource(R.drawable.bg_button_purple)
-                setTextColor(Color.WHITE)
-            } else {
-                setBackgroundResource(R.drawable.bg_tag_lavender)
-                setTextColor(primaryPurple)
-            }
-        }
-
-        val textCol = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginStart = (12 * density).toInt()
-            }
-        }
-
-        val titleView = TextView(this).apply {
-            text = "Pertemuan ${module.meetingNumber}: ${module.title}"
-            textSize = 14f
-            typeface = font
-            paint.isFakeBoldText = true
-            setTextColor(Color.parseColor("#242038"))
-        }
-
-        val (statusLabel, statusColor) = when (module.status) {
-            "completed" -> "Selesai" to Color.parseColor("#4CAF50")
-            "ongoing" -> "Sedang Berlangsung" to primaryPurple
-            else -> "Mendatang" to Color.parseColor("#75718E")
-        }
-        val dateText = (module.scheduledAt ?: module.createdAt).takeIf { it.isNotBlank() }?.let { TimeFormat.localDate(it) }
-        val statusText = if (dateText != null) "$statusLabel • $dateText" else statusLabel
-
-        val statusView = TextView(this).apply {
-            text = statusText
-            textSize = 12f
-            typeface = font
-            paint.isFakeBoldText = module.status == "ongoing"
-            setTextColor(statusColor)
-        }
-
-        textCol.addView(titleView)
-        textCol.addView(statusView)
-
-        module.description?.trim()?.takeIf { it.isNotEmpty() }?.let { desc ->
-            val descView = TextView(this).apply {
-                text = desc
-                textSize = 12f
-                typeface = font
-                setTextColor(Color.parseColor("#57536E"))
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    topMargin = (2 * density).toInt()
-                }
-            }
-            textCol.addView(descView)
-        }
-
-        row.addView(pBadge)
-        row.addView(textCol)
-        outer.addView(row)
-
-        if (isTeacherRole) {
-            val actionRow = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.END
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    topMargin = (8 * density).toInt()
-                }
-            }
-
-            val editChip = buildModuleChip("Edit", primaryPurple, Color.parseColor("#F1EEFD"), font, density) {
-                showModuleFormDialog(module)
-            }
-            val deleteChip = buildModuleChip("Hapus", Color.parseColor("#DC2626"), Color.parseColor("#FEE2E2"), font, density) {
-                confirmDeleteModule(module)
-            }
-            actionRow.addView(editChip)
-            actionRow.addView(deleteChip)
-            outer.addView(actionRow)
-        }
-
-        card.addView(outer)
-        return card
-    }
-
-    private fun buildModuleChip(
-        label: String,
-        textColor: Int,
-        bgColor: Int,
-        font: android.graphics.Typeface?,
-        density: Float,
-        onClick: () -> Unit
-    ): TextView = TextView(this).apply {
-        text = label
-        setTextColor(textColor)
-        textSize = 12f
-        typeface = font
-        paint.isFakeBoldText = true
-        setPadding((10 * density).toInt(), (4 * density).toInt(), (10 * density).toInt(), (4 * density).toInt())
-        background = GradientDrawable().apply {
-            cornerRadius = 12 * density
-            setColor(bgColor)
-        }
-        layoutParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply {
-            marginStart = (8 * density).toInt()
-        }
-        setOnClickListener { onClick() }
+        if (selectedModuleId == null) selectedModuleId = defaultSelectedModule(modules)
+        ui = ui.copy(modules = modules, selectedModuleId = selectedModuleId)
     }
 
     private fun showModuleFormDialog(existing: ModuleItem? = null) {
