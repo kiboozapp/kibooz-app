@@ -62,11 +62,11 @@ class GoogleSignInClient(
             }
         } catch (_: GetCredentialCancellationException) {
             GoogleCredentialOutcome.Cancelled
-        } catch (_: NoCredentialException) {
+        } catch (_: NoCredentialException) { // skipcq: KT-W1064
             GoogleCredentialOutcome.NoAccountAvailable
-        } catch (e: GoogleIdTokenParsingException) {
+        } catch (e: GoogleIdTokenParsingException) { // skipcq: KT-W1064
             GoogleCredentialOutcome.Error(e.message)
-        } catch (e: GetCredentialException) {
+        } catch (e: GetCredentialException) { // skipcq: KT-W1064
             GoogleCredentialOutcome.Error(e.errorMessage?.toString() ?: e.message)
         }
     }

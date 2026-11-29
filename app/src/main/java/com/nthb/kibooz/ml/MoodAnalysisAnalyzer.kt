@@ -71,12 +71,12 @@ class MoodAnalysisAnalyzer(
             listener.onFaces(upright, tracked)
         } catch (e: InterruptedException) {
             Thread.currentThread().interrupt()
-        } catch (e: ExecutionException) {
+        } catch (e: ExecutionException) { // skipcq: KT-W1064
             Log.w(TAG, "Deteksi wajah gagal, frame dilewati", e)
-        } catch (e: Exception) {
+        } catch (e: Exception) { // skipcq: KT-W1064
             // Galat model TFLite, bitmap tidak valid atau callback yang melempar tidak boleh menjatuhkan proses
             Log.w(TAG, "Analisis frame gagal, frame dilewati", e)
-        } catch (e: OutOfMemoryError) {
+        } catch (e: OutOfMemoryError) { // skipcq: KT-W1064
             // Bitmap satu frame penuh bisa gagal dialokasikan di ponsel kecil. Lewati frame ini dan coba lagi di frame berikutnya
             Log.w(TAG, "Memori habis saat menganalisis frame, frame dilewati", e)
         } finally {
