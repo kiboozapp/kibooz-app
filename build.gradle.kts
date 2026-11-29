@@ -3,6 +3,8 @@ buildscript {
         constraints {
             // Kover membawa FreeMarker 2.3.32 yang terkena GHSA-27j2-h3m2-8237. Hapus saat Kover sudah memakai versi yang diperbaiki.
             classpath("org.freemarker:freemarker:2.3.35")
+            // AGP 9 membawa Bouncy Castle 1.80.2 yang terkena GHSA-9pwp-9qqc-pr26 dan GHSA-qp49-qgx5-5m26. Hapus saat AGP memakai versi 1.85 atau lebih baru.
+            classpath("org.bouncycastle:bcprov-jdk18on:1.85.2")
         }
     }
 }
