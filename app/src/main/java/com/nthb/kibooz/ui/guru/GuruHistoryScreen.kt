@@ -2,7 +2,6 @@ package com.nthb.kibooz.ui.guru
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
@@ -11,26 +10,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -40,17 +32,12 @@ import com.nthb.kibooz.R
 import com.nthb.kibooz.data.remote.ApiResult
 import com.nthb.kibooz.data.remote.GuruHistoryEvent
 import com.nthb.kibooz.data.remote.GuruHistoryResponse
-import com.nthb.kibooz.ui.components.CurvedHeaderSubtitle
-import com.nthb.kibooz.ui.components.KiboozCurvedHeader
-import com.nthb.kibooz.ui.components.outlinedCard
+import com.nthb.kibooz.ui.components.HistoryEventCard
+import com.nthb.kibooz.ui.components.KiboozCurvedTitleHeader
 import com.nthb.kibooz.ui.theme.KiboozTheme
 import com.nthb.kibooz.util.TimeFormat
 
 private val ChipShape = RoundedCornerShape(14.dp)
-private val BadgeShape = RoundedCornerShape(10.dp)
-private val TimeColor = Color(0xFF75718E)
-private val TitleColor = Color(0xFF242038)
-private val DetailColor = Color(0xFF57536E)
 
 /** Penyaring jenis aktivitas. [apiValue] dikirim sebagai `type` ke server. */
 internal enum class HistoryFilter(val apiValue: String, @StringRes val label: Int) {
@@ -110,29 +97,14 @@ internal fun GuruHistoryScreen(
     onFilter: (HistoryFilter) -> Unit
 ) {
     Column(Modifier.fillMaxSize().background(colorResource(R.color.kibooz_background)).navigationBarsPadding()) {
-        KiboozCurvedHeader(bottomPadding = 28.dp) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_arrow_back),
-                    contentDescription = stringResource(R.string.kembali),
-                    modifier = Modifier.size(28.dp).clickable(role = Role.Button, onClick = onBack),
-                    tint = Color.White
-                )
-                Text(
-                    text = stringResource(R.string.guru_history_judul),
-                    modifier = Modifier.weight(1f).padding(start = 12.dp).semantics { heading() },
-                    color = Color.White,
-                    fontSize = 21.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-            Text(
-                text = subtitle ?: stringResource(R.string.guru_history_subjudul_memuat),
-                modifier = Modifier.padding(top = 6.dp),
-                color = CurvedHeaderSubtitle,
-                fontSize = 13.sp
-            )
-        }
+        KiboozCurvedTitleHeader(
+            title = stringResource(R.string.guru_history_judul),
+            subtitle = subtitle ?: stringResource(R.string.guru_history_subjudul_memuat),
+            onBack = onBack,
+            titleSize = 21.sp,
+            topPadding = 20.dp,
+            bottomPadding = 28.dp
+        )
         Filters(filter, onFilter)
         Column(
             modifier = Modifier
@@ -200,46 +172,14 @@ private fun Note(text: String) {
 @Composable
 private fun EventCard(event: GuruHistoryEvent) {
     val badge = historyBadge(event.type)
-    val detail = historyDetail(event, byLabel = stringResource(R.string.guru_history_oleh))
-    Column(
-        Modifier
-            .padding(bottom = 10.dp)
-            .fillMaxWidth()
-            .outlinedCard(16.dp, 2.dp, Color.White, MaterialTheme.colorScheme.outlineVariant)
-            .padding(14.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = stringResource(badge.label),
-                modifier = Modifier.background(badge.background, BadgeShape).padding(horizontal = 9.dp, vertical = 3.dp),
-                color = badge.text,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = TimeFormat.localDateTime(event.occurredAt) ?: event.occurredAt,
-                modifier = Modifier.weight(1f),
-                color = TimeColor,
-                fontSize = 11.sp,
-                textAlign = TextAlign.End
-            )
-        }
-        Text(
-            text = event.title,
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-            color = TitleColor,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold
-        )
-        if (detail != null) {
-            Text(
-                text = detail,
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                color = DetailColor,
-                fontSize = 12.sp
-            )
-        }
-    }
+    HistoryEventCard(
+        badgeLabel = stringResource(badge.label),
+        badgeText = badge.text,
+        badgeBackground = badge.background,
+        time = TimeFormat.localDateTime(event.occurredAt) ?: event.occurredAt,
+        title = event.title,
+        detail = historyDetail(event, byLabel = stringResource(R.string.guru_history_oleh))
+    )
 }
 
 private val SampleEvents = listOf(

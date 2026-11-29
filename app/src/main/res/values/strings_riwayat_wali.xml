@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wali_history_judul">Riwayat Aktivitas</string>
+    <string name="wali_history_subjudul_memuat">Memuat data si kecil...</string>
+    <string name="wali_history_subjudul_aman">Data aktivitas si kecil tersimpan aman</string>
+    <string name="wali_history_subjudul_data">%1$s • %2$s • NISN: %3$s</string>
+    <string name="wali_history_peringkat">Peringkat</string>
+    <string name="wali_history_poin_eco">Poin Eco</string>
+    <string name="wali_history_pilah_sampah">Pilah Sampah</string>
+    <string name="wali_history_kronologi">Kronologi Aktivitas Si Kecil</string>
+    <string name="wali_history_mood_judul_kartu">Pencatatan Emosi &amp; Mood</string>
+    <string name="wali_history_mood_hari_ini">Hari ini</string>
+    <string name="wali_history_mood_judul">Mood: %1$s %2$s</string>
+    <string name="wali_history_mood_belum">Mood: Belum ada pencatatan hari ini</string>
+    <string name="wali_history_mood_catatan">Catatan guru: %1$s</string>
+    <string name="wali_history_mood_tanpa_catatan">Tidak ada catatan tambahan.</string>
+    <string name="wali_history_mood_catatan_awal">Catatan guru: Guru kelas mencatat suasana hati anak setiap pagi untuk menjaga tumbuh kembang emosi yang positif.</string>
+    <string name="wali_history_mood_catatan_kosong">Guru kelas mencatat suasana hati anak setiap pagi untuk menjaga kenyamanan belajar si kecil.</string>
+    <string name="wali_history_sampah_judul_kartu">Eco-Gamifikasi: Pilah Sampah</string>
+    <string name="wali_history_sampah_terkini">Terkini</string>
+    <string name="wali_history_sampah_detail">Pilah Sampah Mandiri: %1$d Organik &amp; %2$d Anorganik (%3$d Total Terpilah)</string>
+    <string name="wali_history_sampah_detail_awal">Pilah Sampah Mandiri: 0 Organik &amp; 0 Anorganik terverifikasi kamera AI.</string>
+    <string name="wali_history_panduan_judul_kartu">Rekomendasi Pola Asuh</string>
+    <string name="wali_history_panduan_aktif">Aktif</string>
+    <string name="wali_history_panduan_judul_awal">Panduan Edukasi Si Kecil</string>
+    <string name="wali_history_kategori">Kategori:</string>
+    <string name="wali_history_panduan_kategori_awal">Kategori: Perkembangan Sosio-Emosional Usia Dini</string>
+    <string name="wali_history_lintas_judul">Riwayat Lintas Tanggal</string>
+    <string name="wali_history_filter_semua">Semua</string>
+    <string name="wali_history_filter_mood">Mood</string>
+    <string name="wali_history_filter_sampah">Sampah</string>
+    <string name="wali_history_filter_panduan">Panduan</string>
+    <string name="wali_history_lintas_awal">Memuat riwayat aktivitas si kecil...</string>
+    <string name="wali_history_lintas_memuat">Memuat riwayat lintas tanggal...</string>
+    <string name="wali_history_lintas_tanpa_siswa">Data siswa belum tersedia untuk riwayat lintas tanggal.</string>
+    <string name="wali_history_lintas_kosong">Belum ada riwayat tercatat untuk filter ini.</string>
+    <string name="wali_history_lintas_belum_aktif">Riwayat lintas tanggal belum aktif di server saat ini.</string>
+    <string name="wali_history_lintas_offline">Tidak dapat terhubung ke server.</string>
+    <string name="wali_history_badge_mood">Mood Harian</string>
+    <string name="wali_history_badge_sampah">Pilah Sampah</string>
+    <string name="wali_history_badge_panduan">Panduan Asuh</string>
+</resources>
