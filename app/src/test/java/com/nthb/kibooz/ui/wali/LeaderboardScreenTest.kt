@@ -83,4 +83,16 @@ class LeaderboardScreenTest {
     fun `no data never dismisses an error`() {
         assertFalse(shouldDismissError(previous = Any(), current = null, error = null))
     }
+
+    @Test
+    fun `the sheet overlaps the podium by the overlap when the podium is taller`() {
+        assertEquals(300 - 42, sheetTop(podiumHeight = 300, overlap = 42))
+    }
+
+    @Test
+    fun `the sheet never rises above the top edge of its area`() {
+        assertEquals(0, sheetTop(podiumHeight = 16, overlap = 42))
+        assertEquals(0, sheetTop(podiumHeight = 0, overlap = 42))
+        assertEquals(0, sheetTop(podiumHeight = 42, overlap = 42))
+    }
 }

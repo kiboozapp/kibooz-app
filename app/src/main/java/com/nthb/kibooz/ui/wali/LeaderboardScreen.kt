@@ -150,6 +150,12 @@ internal fun switcherUi(classes: List<ClassSummary>, selectedClassId: String?, f
 internal fun shouldDismissError(previous: Any?, current: Any?, error: Int?): Boolean =
     current != null && current !== previous && error == null
 
+/**
+ * Tepi atas sheet. Sheet naik sejauh [overlap] menimpa dasar podium, tetapi tidak boleh naik melewati tepi atas area ini.
+ * Kelas tanpa siswa punya podium yang hampir setinggi nol, dan tanpa batas ini sheet menutupi tab periode di atasnya.
+ */
+internal fun sheetTop(podiumHeight: Int, overlap: Int): Int = (podiumHeight - overlap).coerceAtLeast(0)
+
 /** True bila [name] adalah nama anak yang barisnya disorot. Balasan server tidak membawa id siswa, jadi dicocokkan dari nama. */
 internal fun isHighlighted(name: String, highlight: String?): Boolean = highlight != null && name == highlight
 
@@ -316,13 +322,14 @@ private fun PodiumAndSheet(ui: LeaderboardUi, avatarLoader: AvatarLoader, onFini
     ) { measurables, constraints ->
         val overlap = SHEET_OVERLAP_DP.dp.roundToPx()
         val podiumPlaceable = measurables[0].measure(constraints.copy(minWidth = 0, minHeight = 0))
-        val sheetHeight = (constraints.maxHeight - podiumPlaceable.height + overlap).coerceAtLeast(0)
+        val sheetTop = sheetTop(podiumPlaceable.height, overlap)
+        val sheetHeight = (constraints.maxHeight - sheetTop).coerceAtLeast(0)
         val sheetPlaceable = measurables[1].measure(
             constraints.copy(minHeight = sheetHeight, maxHeight = sheetHeight)
         )
         layout(constraints.maxWidth, constraints.maxHeight) {
             podiumPlaceable.placeRelative(0, 0)
-            sheetPlaceable.placeRelative(0, podiumPlaceable.height - overlap)
+            sheetPlaceable.placeRelative(0, sheetTop)
         }
     }
 }
