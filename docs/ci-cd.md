@@ -38,7 +38,7 @@ Pengecekan lain hanya melaporkan hasil. Repositori juga mengaktifkan secret scan
 | `prformat.yaml` | PR format | pull request ke `main` (termasuk saat isi diubah) | Nama branch, label, assignee, dan isi pull request berupa daftar bullet |
 | `release-please.yaml` | Release PR and tag | push ke `main`, manual | Membuat pull request rilis berisi changelog dan versi baru. Setelah digabung, membuat tag `v*` dan draft release |
 | `release-please.yaml` | Sign and publish the release | setelah rilis dibuat | Menandatangani APK rilis, melampirkannya ke draft release, lalu menerbitkan rilisnya |
-| `release-build.yaml` | Release build | pull request ke `main`, dipanggil oleh `release-please.yaml` | Membangun APK rilis yang belum ditandatangani. Tidak wajib |
+| `release-build.yaml` | Release build | pull request ke `main`, dipanggil oleh `release-please.yaml` | Membangun APK rilis yang belum ditandatangani. Input `sentry_dsn` (dari variabel repo `SENTRY_DSN`, kosong berarti laporan crash mati) masuk ke build lewat `-Pkibooz.sentryDsn`. Tidak wajib |
 | `kotlin-lint.yaml` | Kotlin lint | pull request ke `main`, push ke `main`, manual | Gaya dan penamaan kode Kotlin dengan ktlint menurut `.editorconfig`. Aturan tata letak yang belum dipenuhi kode lama dimatikan. Tidak wajib |
 | `docs.yaml` | Markdown links | pull request ke `main`, push ke `main`, setiap Senin, manual | Tautan ke berkas dan judul di repositori. Jalan mingguan dan manual juga memeriksa tautan ke situs lain. Tidak wajib |
 | `docs.yaml` | Prose lint | sama | Kata yang terulang dan alamat pemilik lama di Markdown, dengan Vale. Tidak wajib |

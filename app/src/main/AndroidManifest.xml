@@ -26,6 +26,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.KiboozApp">
 
+        <!-- Sentry dimulai dari KiboozApp hanya untuk build rilis yang punya DSN, bukan otomatis lewat manifes -->
+        <meta-data
+            android:name="io.sentry.auto-init"
+            android:value="false" />
+
         <!-- 1. Splash Screen (Launcher Entry Point) -->
         <activity
             android:name=".ui.splash.SplashActivity"

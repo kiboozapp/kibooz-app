@@ -2,6 +2,7 @@ package com.nthb.kibooz
 
 import android.app.Application
 import android.content.Context
+import android.util.Log
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -10,11 +11,17 @@ import com.nthb.kibooz.data.session.SessionManager
 import com.nthb.kibooz.notification.ScanReminderNotifier
 import com.nthb.kibooz.notification.ScanReminderScheduler
 import com.nthb.kibooz.ui.auth.SessionGuard
+import com.nthb.kibooz.util.crashReportingEnabled
+import com.nthb.kibooz.util.configureSentry
+import io.sentry.Sentry
+import io.sentry.android.core.SentryAndroid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+
+private const val TAG = "KiboozApp"
 
 class KiboozApp : Application() {
     val container: AppContainer by lazy { AppContainer(this) }
@@ -26,11 +33,35 @@ class KiboozApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        startCrashReporting()
         SessionGuard(container.authRepository, appScope).also {
             registerActivityLifecycleCallbacks(it)
             it.start()
         }
         startScanReminder()
+    }
+
+    /**
+     * Laporan crash, ANR dan kinerja ke Sentry, hanya untuk build rilis yang diberi DSN. Tanpa data akun,
+     * tangkapan layar, atau isi permintaan. Setiap kejadian membawa versi aplikasi dan peran (guru atau wali).
+     */
+    private fun startCrashReporting() {
+        if (!crashReportingEnabled(BuildConfig.DEBUG, BuildConfig.SENTRY_DSN)) return
+        // DSN yang salah bentuk melempar IllegalArgumentException, dan laporan crash tidak boleh menjatuhkan aplikasi
+        try {
+            SentryAndroid.init(this) { options ->
+                configureSentry(options, BuildConfig.SENTRY_DSN, BuildConfig.VERSION_NAME)
+            }
+        } catch (error: IllegalArgumentException) {
+            Log.w(TAG, "Laporan crash mati karena DSN salah bentuk", error)
+            return
+        }
+        appScope.launch {
+            container.authRepository.session
+                .map { it?.user?.role?.name?.lowercase() ?: "none" }
+                .distinctUntilChanged()
+                .collect { role -> Sentry.setTag("role", role) }
+        }
     }
 
     /**
