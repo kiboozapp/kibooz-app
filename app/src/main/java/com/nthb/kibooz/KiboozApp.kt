@@ -10,11 +10,17 @@ import com.nthb.kibooz.data.session.SessionManager
 import com.nthb.kibooz.notification.ScanReminderNotifier
 import com.nthb.kibooz.notification.ScanReminderScheduler
 import com.nthb.kibooz.ui.auth.SessionGuard
+import com.nthb.kibooz.util.crashReportingEnabled
+import com.nthb.kibooz.util.scrubUrl
+import io.sentry.Sentry
+import io.sentry.android.core.SentryAndroid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+
+private const val TRACES_SAMPLE_RATE = 0.05
 
 class KiboozApp : Application() {
     val container: AppContainer by lazy { AppContainer(this) }
@@ -26,11 +32,38 @@ class KiboozApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        startCrashReporting()
         SessionGuard(container.authRepository, appScope).also {
             registerActivityLifecycleCallbacks(it)
             it.start()
         }
         startScanReminder()
+    }
+
+    /**
+     * Laporan crash, ANR dan kinerja ke Sentry, hanya untuk build rilis yang diberi DSN. Tidak ada data pribadi,
+     * tangkapan layar, atau rekaman sesi. Setiap kejadian hanya membawa versi aplikasi dan peran (guru atau wali).
+     */
+    private fun startCrashReporting() {
+        if (!crashReportingEnabled(BuildConfig.DEBUG, BuildConfig.SENTRY_DSN)) return
+        SentryAndroid.init(this) { options ->
+            options.dsn = BuildConfig.SENTRY_DSN
+            options.release = "com.nthb.kibooz@${BuildConfig.VERSION_NAME}"
+            options.isSendDefaultPii = false
+            options.isAttachScreenshot = false
+            options.isAttachViewHierarchy = false
+            options.tracesSampleRate = TRACES_SAMPLE_RATE
+            options.setBeforeBreadcrumb { breadcrumb, _ ->
+                (breadcrumb.data["url"] as? String)?.let { breadcrumb.setData("url", scrubUrl(it)) }
+                breadcrumb
+            }
+        }
+        appScope.launch {
+            container.authRepository.session
+                .map { it?.user?.role?.name?.lowercase() ?: "none" }
+                .distinctUntilChanged()
+                .collect { role -> Sentry.setTag("role", role) }
+        }
     }
 
     /**

@@ -45,6 +45,10 @@ android {
             .getOrElse("")
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
 
+        // DSN Sentry untuk laporan crash, hanya dipakai build rilis. Kosong berarti pelaporan mati: -Pkibooz.sentryDsn=...
+        val sentryDsn = providers.gradleProperty("kibooz.sentryDsn").getOrElse("")
+        buildConfigField("String", "SENTRY_DSN", "\"$sentryDsn\"")
+
         // Build selain debug harus https agar token dan kata sandi tidak terkirim tanpa enkripsi. Tugas tanpa
         // nama varian seperti assemble, build dan bundle juga membangun varian rilis, jadi ikut diperiksa.
         val releaseRequested = gradle.startParameter.taskNames.any { task ->
@@ -87,6 +91,8 @@ android {
 }
 
 dependencies {
+    // Laporan crash dan ANR, lihat util/CrashReporting.kt untuk data yang dikirim
+    implementation("io.sentry:sentry-android:8.66.0")
     // Compose BOM yang lebih baru bisa memerlukan Kotlin atau compileSdk yang lebih baru, jadi diperiksa dulu sebelum dinaikkan
     implementation(platform("androidx.compose:compose-bom:2025.06.01"))
     implementation("androidx.compose.ui:ui")
