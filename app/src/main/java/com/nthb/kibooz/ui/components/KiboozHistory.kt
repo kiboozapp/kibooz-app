@@ -34,8 +34,8 @@ private val TitleColor = Color(0xFF242038)
 private val DetailColor = Color(0xFF57536E)
 
 /**
- * Kepala ungu bergradasi dengan tombol kembali, judul dan satu baris subjudul, dipakai layar riwayat dan persetujuan
- * Guru dan Wali. Tinggi kepala menyesuaikan lewat [topPadding], [bottomPadding] dan [titleSize] tiap layar.
+ * Kepala ungu bergradasi dengan tombol kembali, judul dan satu baris subjudul, dipakai layar riwayat Guru dan Wali
+ * dan layar permintaan pindah kelas Guru. Tinggi kepala menyesuaikan lewat [topPadding], [bottomPadding] dan [titleSize].
  */
 @Composable
 fun KiboozCurvedTitleHeader(
