@@ -7,6 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private const val DSN = "https://key@example.ingest.sentry.io/1"
+private const val VERSION = "1.2.3"
 
 class CrashReportingTest {
 
@@ -30,7 +31,7 @@ class CrashReportingTest {
     fun `the options send no account data screenshots or view hierarchy`() {
         val options = SentryAndroidOptions()
 
-        configureSentry(options, DSN, "1.2.3")
+        configureSentry(options, DSN, VERSION)
 
         assertFalse(options.isSendDefaultPii)
         assertFalse(options.isAttachScreenshot)
@@ -41,10 +42,10 @@ class CrashReportingTest {
     fun `the options carry the dsn the release name and a low trace sample rate`() {
         val options = SentryAndroidOptions()
 
-        configureSentry(options, DSN, "1.2.3")
+        configureSentry(options, DSN, VERSION)
 
         assertEquals(DSN, options.dsn)
-        assertEquals("com.nthb.kibooz@1.2.3", options.release)
+        assertEquals("com.nthb.kibooz@$VERSION", options.release)
         assertEquals(TRACES_SAMPLE_RATE, options.tracesSampleRate)
         assertTrue(TRACES_SAMPLE_RATE in 0.0..0.1)
     }
@@ -53,7 +54,7 @@ class CrashReportingTest {
     fun `the options pin the production environment over any other value`() {
         val options = SentryAndroidOptions().apply { environment = "staging" }
 
-        configureSentry(options, DSN, "1.2.3")
+        configureSentry(options, DSN, VERSION)
 
         assertEquals("production", options.environment)
     }
