@@ -1,0 +1,105 @@
+package com.nthb.kibooz.ui.guru
+
+import com.nthb.kibooz.R
+import com.nthb.kibooz.data.remote.ModuleItem
+import java.util.Calendar
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+private const val SENI = "Seni & Kreativitas"
+private const val STATUS_COMPLETED = "completed"
+private const val STATUS_ONGOING = "ongoing"
+private const val STATUS_UPCOMING = "upcoming"
+private const val LABEL_SELESAI = "Selesai"
+private const val ID_A = "a"
+private const val ID_B = "b"
+private const val EMPTY = ""
+
+class DetailKelasLogicTest {
+
+    private fun module(id: String, status: String) = ModuleItem(id = id, meetingNumber = 1, title = "T$id", status = status)
+
+    @Test
+    fun `the class code prefix picks the subject`() {
+        assertEquals(R.drawable.img_mapel_bahasa, resolveSubjectPreset("BHS-1", SENI).iconRes)
+        assertEquals(R.drawable.img_mapel_logika, resolveSubjectPreset("LOG1", SENI).iconRes)
+        assertEquals(R.drawable.img_mapel_motorik, resolveSubjectPreset("MOT1", SENI).iconRes)
+        assertEquals(R.drawable.img_mapel_agama, resolveSubjectPreset("AGM1", SENI).iconRes)
+        assertEquals(R.drawable.img_mapel_sosial, resolveSubjectPreset("SOS1", SENI).iconRes)
+    }
+
+    @Test
+    fun `the class name picks the subject when the code does not`() {
+        assertEquals(R.drawable.img_mapel_bahasa, resolveSubjectPreset(EMPTY, "Bahasa & Komunikasi").iconRes)
+        assertEquals(R.drawable.img_mapel_logika, resolveSubjectPreset(EMPTY, "berpikir logis").iconRes)
+        assertEquals(R.drawable.img_mapel_motorik, resolveSubjectPreset(EMPTY, "Fisik").iconRes)
+        assertEquals(R.drawable.img_mapel_agama, resolveSubjectPreset(EMPTY, "Moral").iconRes)
+        assertEquals(R.drawable.img_mapel_sosial, resolveSubjectPreset(EMPTY, "Emosional").iconRes)
+    }
+
+    @Test
+    fun `an unknown subject falls back to art`() {
+        assertEquals(R.drawable.img_mapel_seni, resolveSubjectPreset(EMPTY, "Matematika").iconRes)
+        assertEquals(R.drawable.img_mapel_seni, resolveSubjectPreset(EMPTY, EMPTY).iconRes)
+    }
+
+    @Test
+    fun `every preset has four meeting titles`() {
+        listOf("BHS", "LOG", "MOT", "AGM", "SOS", "XYZ").forEach {
+            assertEquals(4, resolveSubjectPreset(it, EMPTY).moduleTitles.size)
+        }
+    }
+
+    @Test
+    fun `meetings are dated two weeks ago, a week ago, today and a week ahead`() {
+        val now = Calendar.getInstance().apply { set(2026, Calendar.NOVEMBER, 29, 12, 0, 0) }.time
+
+        val lines = meetingLines(now, { "selesai $it" }, { "aktif $it" }, { "nanti $it" })
+
+        assertEquals(listOf("selesai 15 Nov 2026", "selesai 22 Nov 2026", "aktif 29 Nov 2026", "nanti 6 Des 2026"), lines)
+    }
+
+    @Test
+    fun `the status style follows the module status`() {
+        assertEquals(R.string.detail_ui_status_selesai, moduleStatusStyle(STATUS_COMPLETED).label)
+        assertEquals(R.string.detail_ui_status_berlangsung, moduleStatusStyle(STATUS_ONGOING).label)
+        assertEquals(R.string.detail_ui_status_mendatang, moduleStatusStyle(STATUS_UPCOMING).label)
+        assertEquals(R.string.detail_ui_status_mendatang, moduleStatusStyle("anything").label)
+    }
+
+    @Test
+    fun `only an ongoing module is bold and uses the theme color`() {
+        assertTrue(moduleStatusStyle(STATUS_ONGOING).bold)
+        assertNull(moduleStatusStyle(STATUS_ONGOING).color)
+        assertFalse(moduleStatusStyle(STATUS_COMPLETED).bold)
+        assertFalse(moduleStatusStyle(STATUS_UPCOMING).bold)
+    }
+
+    @Test
+    fun `the status line adds the date only when there is one`() {
+        assertEquals("Selesai • 1 Nov 2026", moduleStatusLine(LABEL_SELESAI, "1 Nov 2026"))
+        assertEquals(LABEL_SELESAI, moduleStatusLine(LABEL_SELESAI, null))
+    }
+
+    @Test
+    fun `the ongoing module is selected first, then the first one`() {
+        val modules = listOf(module(ID_A, STATUS_COMPLETED), module(ID_B, STATUS_ONGOING), module("c", STATUS_UPCOMING))
+
+        assertEquals(ID_B, defaultSelectedModule(modules))
+        assertEquals(ID_A, defaultSelectedModule(modules.filter { it.status != STATUS_ONGOING }))
+        assertNull(defaultSelectedModule(emptyList()))
+    }
+
+    @Test
+    fun `an ongoing module always looks selected next to the tapped one`() {
+        val ongoing = module(ID_B, STATUS_ONGOING)
+        val done = module(ID_A, STATUS_COMPLETED)
+
+        assertTrue(isModuleSelected(ongoing, null))
+        assertTrue(isModuleSelected(done, ID_A))
+        assertFalse(isModuleSelected(done, ID_B))
+    }
+}
