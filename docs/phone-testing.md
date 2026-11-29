@@ -11,7 +11,7 @@ Halaman ini menjelaskan cara menguji perubahan layar di ponsel asli. Tes unit di
 ## Menyiapkan ponsel
 
 1. Pakai ponsel dengan Android 7.0 (API 24) atau lebih baru. Aplikasi ini menargetkan API 35, jadi satu ponsel dengan Android 15 (API 35) atau lebih baru juga berguna untuk memeriksa tepi layar.
-2. Aktifkan opsi pengembang dan *USB debugging*. Sebagian ponsel, seperti Xiaomi, punya sakelar tambahan untuk memasang aplikasi lewat USB. Jika `adb install` ditolak dengan `INSTALL_FAILED_USER_RESTRICTED`, nyalakan sakelar itu lalu coba lagi.
+2. Aktifkan opsi pengembang dan *USB debugging*. Sebagian ponsel, seperti Xiaomi, punya sakelar tambahan untuk memasang aplikasi lewat USB. Jika `adb install` ditolak dengan `INSTALL_FAILED_USER_RESTRICTED`, nyalakan sakelar itu lalu coba lagi. Galat ini juga muncul jika dialog pemasangan dari aplikasi Security tidak diterima, seperti dijelaskan di bagian "Mendapatkan APK debug".
 3. Hubungkan ponsel dan periksa dengan `adb devices`. Perangkat harus tampil sebagai `device`, bukan `unauthorized`.
 
 ## Mendapatkan APK debug
@@ -32,7 +32,7 @@ adb install apk/app-debug.apk
 
 APK rilis dari halaman Releases GitHub ditandatangani dengan kunci rilis, bukan kunci debug. Karena itu APK rilis juga tidak bisa menimpa versi debug, dan versi debug harus dihapus lebih dulu.
 
-Pada Xiaomi, pemasangan baru lewat USB memunculkan dialog dari aplikasi Security dengan tombol *Install* dan *Deny*. Dialog itu baru muncul beberapa detik setelah `adb install` dimulai dan hanya tampil singkat. Jika tidak diterima tepat waktu, hasilnya `INSTALL_FAILED_USER_RESTRICTED` dan ponsel tidak punya aplikasi sama sekali, karena versi lama sudah dihapus. Pastikan jalur pemasangan berhasil sebelum menghapus versi lama, misalnya dengan menyalakan sakelar *Install via USB* di opsi pengembang. Alternatifnya, siapkan seseorang untuk menekan *Install* saat dialog muncul. Pembaruan di atas versi yang bertanda tangan sama biasanya tidak memunculkan dialog itu.
+Pada sebagian Xiaomi, pemasangan baru lewat USB bisa memunculkan dialog dari aplikasi Security dengan tombol *Install* dan *Deny*. Dalam satu sesi, dialog itu muncul sekitar 4 detik setelah `adb install` dimulai. Jika dialog tidak diterima, pemasangan bisa gagal dengan `INSTALL_FAILED_USER_RESTRICTED`. Karena versi lama sudah dihapus, ponsel lalu tidak punya aplikasi sama sekali. Perhatikan layar ponsel saat memasang, atau siapkan seseorang untuk menekan *Install* saat dialog muncul. Pembaruan di atas versi yang bertanda tangan sama biasanya tidak diblokir.
 
 ## Server yang dipakai
 
