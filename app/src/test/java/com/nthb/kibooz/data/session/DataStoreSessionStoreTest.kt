@@ -82,7 +82,7 @@ class DataStoreSessionStoreTest {
 
         store.writeSession(sampleSession.copy(accessToken = "new-access", refreshToken = "new-refresh"))
 
-        val read = store.readSession()!!
+        val read = requireNotNull(store.readSession())
         assertEquals("new-access", read.accessToken)
         assertEquals("new-refresh", read.refreshToken)
     }
