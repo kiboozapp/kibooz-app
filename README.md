@@ -20,6 +20,7 @@
 
 [![Codecov](https://codecov.io/gh/kiboozapp/kibooz-app/graph/badge.svg)](https://codecov.io/gh/kiboozapp/kibooz-app)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/kiboozapp/kibooz-app/badge)](https://scorecard.dev/viewer/?uri=github.com/kiboozapp/kibooz-app)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17146/badge)](https://www.bestpractices.dev/projects/17146)
 [![DeepSource](https://app.deepsource.com/gh/kiboozapp/kibooz-app.svg/?label=active+issues&show_trend=true)](https://app.deepsource.com/gh/kiboozapp/kibooz-app/)
 
 [![Platform](https://img.shields.io/badge/Platform-Android-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
@@ -65,7 +66,7 @@ APK rilis terbaru ada di halaman [Releases](https://github.com/kiboozapp/kibooz-
 
 | Bagian | Pustaka atau alat |
 | :--- | :--- |
-| Bahasa dan build | Kotlin 2.2.21, Android Gradle Plugin 9.5.2, Gradle 9.9 (Kotlin DSL), JDK 17 |
+| Bahasa dan build | Kotlin 2.4.21, Android Gradle Plugin 9.5.2, Gradle 9.9 (Kotlin DSL), JDK 17 |
 | Android | `minSdk` 24, `compileSdk` dan `targetSdk` 35 |
 | Tampilan | XML dengan ViewBinding, Material Components, ViewModel, *custom view* untuk grafik. Layar dipindahkan satu per satu ke Jetpack Compose |
 | Jaringan | Retrofit, OkHttp, Moshi, WebSocket untuk chat |

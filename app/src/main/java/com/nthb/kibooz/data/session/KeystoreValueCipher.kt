@@ -37,7 +37,7 @@ class KeystoreValueCipher(private val alias: String = DEFAULT_ALIAS) : ValueCiph
         String(cipher.doFinal(bytes, IV_BYTES, bytes.size - IV_BYTES), Charsets.UTF_8)
     } catch (e: GeneralSecurityException) {
         throw UndecryptableException(e)
-    } catch (e: IllegalArgumentException) {
+    } catch (e: IllegalArgumentException) { // skipcq: KT-W1064
         throw UndecryptableException(e)
     }
 

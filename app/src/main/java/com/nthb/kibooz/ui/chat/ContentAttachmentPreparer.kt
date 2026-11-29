@@ -52,11 +52,11 @@ class ContentAttachmentPreparer(context: Context) : AttachmentPreparer {
         } catch (e: CancellationException) {
             temporary?.delete()
             throw e
-        } catch (_: Exception) {
+        } catch (_: Exception) { // skipcq: KT-W1064
             // Penyedia berkas bisa melempar apa saja, dari berkas hilang sampai izin dicabut
             temporary?.delete()
             unreadable()
-        } catch (_: OutOfMemoryError) {
+        } catch (_: OutOfMemoryError) { // skipcq: KT-W1064
             temporary?.delete()
             unreadable()
         }

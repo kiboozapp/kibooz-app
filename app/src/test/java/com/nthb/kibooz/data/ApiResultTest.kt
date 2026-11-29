@@ -92,7 +92,7 @@ class ApiResultTest {
 
         assertEquals(429, result.status)
         assertEquals("RATE_LIMITED", result.errorCode)
-        assertEquals("must be one of", result.details!!["entries[0].moodType"])
+        assertEquals("must be one of", requireNotNull(result.details)["entries[0].moodType"])
         assertEquals(12L, result.retryAfterSeconds)
     }
 

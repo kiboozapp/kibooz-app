@@ -30,7 +30,7 @@ class SplashActivity : AppCompatActivity() {
                 appContainer.authRepository.restore()
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (e: Exception) { // skipcq: KT-W1064
                 // Penyimpanan rusak atau tidak terbaca, mulai dari awal seperti pengguna baru
                 null
             }

@@ -161,8 +161,9 @@ jobs:
       - name: Android lint
         run: sh ./gradlew lintDebug --stacktrace
 
+      # Also after a pass, because lint can report warnings that do not fail the job and the report is the only list of them
       - name: Upload the Android lint reports
-        if: failure()
+        if: success() || failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lint-reports

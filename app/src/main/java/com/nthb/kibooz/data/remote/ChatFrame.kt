@@ -47,7 +47,7 @@ fun parseChatFrame(moshi: Moshi, text: String): ChatFrame? {
         moshi.adapter(ChatFrameJson::class.java).fromJson(text)
     } catch (_: IOException) {
         null
-    } catch (_: JsonDataException) {
+    } catch (_: JsonDataException) { // skipcq: KT-W1064
         null
     }
     val json = parsed ?: return null

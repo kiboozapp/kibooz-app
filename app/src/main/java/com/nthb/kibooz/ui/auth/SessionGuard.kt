@@ -45,7 +45,7 @@ class SessionGuard(
         repository.restore()?.user?.role
     } catch (e: CancellationException) {
         throw e
-    } catch (e: Exception) {
+    } catch (e: Exception) { // skipcq: KT-W1064
         null
     }
 
