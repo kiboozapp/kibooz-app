@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_ui_menu">Menu Opsi</string>
+    <string name="video_ui_cari_hint">Cari Video Pembelajaran atau Video lain...</string>
+    <string name="video_ui_putar">Putar Video</string>
+    <string name="video_ui_bagikan">Bagikan Video</string>
+    <string name="video_ui_edit">Edit</string>
+    <string name="video_ui_hapus">Hapus</string>
+    <string name="video_ui_deskripsi_awal">Video materi pembelajaran si kecil</string>
+    <string name="video_ui_diunggah">Diunggah %1$s</string>
+    <string name="video_ui_diunggah_hari_ini">Diunggah hari ini • %1$s</string>
+    <string name="video_ui_diunggah_2_hari">Diunggah 2 hari lalu • %1$s</string>
+    <string name="video_ui_diunggah_5_hari">Diunggah 5 hari lalu • %1$s</string>
+    <string name="video_ui_kosong_judul">Belum Ada Video di Kelas Ini</string>
+    <string name="video_ui_kosong_isi">Muat 3 video materi bawaan agar tersimpan di server dan bisa diedit/hapus, atau tambah video baru lewat tombol +.</string>
+    <string name="video_ui_muat_bawaan">Muat 3 Video Bawaan ke Kelas</string>
+    <string name="video_ui_menyimpan">Menyimpan ke server...</string>
+    <string name="video_ui_tambah">Tambah Video Baru</string>
+</resources>

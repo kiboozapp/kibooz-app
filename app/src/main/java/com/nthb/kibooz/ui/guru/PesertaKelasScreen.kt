@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,19 +29,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -50,12 +44,12 @@ import com.nthb.kibooz.R
 import com.nthb.kibooz.data.remote.ClassStudent
 import com.nthb.kibooz.ml.Emotion
 import com.nthb.kibooz.ui.components.AvatarImage
+import com.nthb.kibooz.ui.components.KiboozCurvedListHeader
 import com.nthb.kibooz.ui.components.outlinedCard
 import com.nthb.kibooz.ui.theme.KiboozTheme
 import com.nthb.kibooz.util.AvatarLoader
 import okhttp3.OkHttpClient
 
-private val HeaderShape = RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp)
 private val PillShape = RoundedCornerShape(12.dp)
 private val TagShape = RoundedCornerShape(14.dp)
 
@@ -152,7 +146,13 @@ internal fun PesertaKelasScreen(
 ) {
     Box(Modifier.fillMaxSize().background(ScreenBackground).navigationBarsPadding()) {
         Column(Modifier.fillMaxSize()) {
-            Header(state.className.ifBlank { fallbackTitle }, state.isTeacher, actions)
+            KiboozCurvedListHeader(
+                title = state.className.ifBlank { fallbackTitle },
+                onBack = actions.onBack,
+                // Tanpa tombol menu bagi wali, dan judulnya meluas ke kanan
+                menuDescription = if (state.isTeacher) stringResource(R.string.peserta_ui_menu) else null,
+                onMenu = actions.onMenu
+            )
             Column(
                 Modifier
                     .weight(1f)
@@ -189,67 +189,6 @@ internal fun PesertaKelasScreen(
             }
         }
         SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
-    }
-}
-
-@Composable
-private fun Header(title: String, isTeacher: Boolean, actions: PesertaActions) {
-    val gradient = Brush.verticalGradient(
-        listOf(colorResource(R.color.kibooz_topbar_start), colorResource(R.color.kibooz_topbar_end))
-    )
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .background(gradient, HeaderShape)
-            .statusBarsPadding()
-            .height(100.dp)
-    ) {
-        HeaderIcon(R.drawable.ic_arrow_back, stringResource(R.string.kembali), Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 16.dp), actions.onBack)
-        // Tanpa tombol menu, judul meluas sampai tepi kanan seperti batas ConstraintLayout yang hilang
-        Box(
-            Modifier
-                .padding(start = 64.dp, top = 16.dp, end = if (isTeacher) 64.dp else 8.dp)
-                .height(40.dp)
-                .fillMaxWidth(),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = title,
-                color = Color.White,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        if (isTeacher) {
-            HeaderIcon(R.drawable.ic_menu, stringResource(R.string.peserta_ui_menu), Modifier.align(Alignment.TopEnd).padding(end = 16.dp, top = 16.dp), actions.onMenu)
-        }
-    }
-}
-
-/** Ikon 24dp putih di area 40dp dengan riak tanpa batas, seperti `selectableItemBackgroundBorderless` di layar XML. */
-@Composable
-private fun HeaderIcon(icon: Int, description: String, modifier: Modifier, onClick: () -> Unit) {
-    Box(
-        modifier
-            .size(40.dp)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = ripple(bounded = false),
-                role = Role.Button,
-                onClick = onClick
-            )
-            .semantics { contentDescription = description },
-        contentAlignment = Alignment.Center
-    ) {
-        Image(
-            painter = painterResource(icon),
-            contentDescription = null,
-            modifier = Modifier.size(24.dp),
-            colorFilter = ColorFilter.tint(Color.White)
-        )
     }
 }
 

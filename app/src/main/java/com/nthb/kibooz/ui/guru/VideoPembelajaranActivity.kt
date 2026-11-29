@@ -3,41 +3,32 @@ package com.nthb.kibooz.ui.guru
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
-import android.text.Editable
-import android.text.TextUtils
-import android.text.TextWatcher
-import android.view.Gravity
-import android.view.View
 import android.widget.EditText
-import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.compose.setContent
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
-import androidx.core.content.res.ResourcesCompat
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.card.MaterialCardView
 import com.nthb.kibooz.R
 import com.nthb.kibooz.appContainer
 import com.nthb.kibooz.data.remote.ApiResult
 import com.nthb.kibooz.data.remote.VideoItem
 import com.nthb.kibooz.data.session.Role
-import com.nthb.kibooz.databinding.ActivityVideoPembelajaranBinding
-import com.nthb.kibooz.util.InsetsUtil
-import com.nthb.kibooz.util.TimeFormat
+import com.nthb.kibooz.ui.theme.KiboozTheme
+import java.util.Date
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Layar daftar video pembelajaran kelas. Guru dapat menambah, mengubah metadata, dan menghapus video. */
 class VideoPembelajaranActivity : AppCompatActivity() {
 
-    private val binding by lazy { ActivityVideoPembelajaranBinding.inflate(layoutInflater) }
     private var activeClassId: String? = null
     private var currentSubjectName: String = "Bahasa & Komunikasi"
     private var isTeacher: Boolean = false
@@ -45,59 +36,52 @@ class VideoPembelajaranActivity : AppCompatActivity() {
     private var seedingInProgress: Boolean = false
 
     private val loadedVideos = mutableListOf<VideoItem>()
-    private val dynamicVideoCards = mutableListOf<Pair<View, VideoItem>>()
 
-    private var videoUrl1: String = "https://www.youtube.com/watch?v=e23kDLhj_qA"
-    private var videoUrl2: String = "https://www.youtube.com/watch?v=VoukA9eehoQ"
-    private var videoUrl3: String = "https://www.youtube.com/watch?v=Xz8qBhIj9Nw"
+    private var ui by mutableStateOf(VideoState(subject = currentSubjectName, isTeacher = false))
+
+    // Dibuat sekali, supaya layar tidak menggambar ulang isinya hanya karena objek aksi baru
+    private val actions by lazy {
+        VideoActions(
+            onBack = ::finish,
+            onMenu = {
+                Toast.makeText(this, "Opsi Video Kelas $currentSubjectName", Toast.LENGTH_SHORT).show()
+            },
+            onAdd = { showVideoFormDialog() },
+            onSeed = ::onSeedClicked,
+            onPlay = ::playVideo,
+            onShare = { title, url -> shareVideo(title, url) },
+            onEdit = { showVideoFormDialog(it) },
+            onDelete = ::confirmDeleteVideo
+        )
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(binding.root)
-
-        InsetsUtil.applySystemBarInsets(
-            root = binding.clRootVideo,
-            headerView = binding.clTopBar,
-            fab = binding.fabTambahVideo
-        )
 
         currentSubjectName = intent.getStringExtra("NAMA_KELAS") ?: "Bahasa & Komunikasi"
         activeClassId = intent.getStringExtra("CLASS_ID")
-        binding.tvKelasTitle.text = currentSubjectName
 
         // Periksa peran pengguna untuk Role-Gating: Wali murid hanya menonton, Guru dapat mengelola video
         val sessionUser = appContainer.authRepository.session.value?.user
         isTeacher = sessionUser?.role == Role.GURU
-        binding.fabTambahVideo.visibility = if (isTeacher) View.VISIBLE else View.GONE
+        ui = VideoState(subject = currentSubjectName, isTeacher = isTeacher)
 
-        // Sembunyikan kartu fallback dan empty-state dari awal agar tidak berkedip
-        binding.cardEmptyVideos.visibility = View.GONE
-        binding.cardVideo1.visibility = View.GONE
-        binding.cardVideo2.visibility = View.GONE
-        binding.cardVideo3.visibility = View.GONE
+        setContent {
+            KiboozTheme {
+                VideoPembelajaranScreen(ui, actions)
+            }
+        }
 
-        setupListeners(currentSubjectName)
         resolveClassAndLoadVideos()
     }
 
-    private fun adaptFallbackVideos(namaKelas: String) {
-        val specs = StarterVideos.forSubject(namaKelas)
-        if (specs.size >= 3) {
-            binding.tvTitleVideo1.text = specs[0].title
-            videoUrl1 = specs[0].videoUrl
-            binding.tvTitleVideo2.text = specs[1].title
-            videoUrl2 = specs[1].videoUrl
-            binding.tvTitleVideo3.text = specs[2].title
-            videoUrl3 = specs[2].videoUrl
+    private fun onSeedClicked() {
+        val classId = activeClassId
+        if (classId.isNullOrBlank()) {
+            Toast.makeText(this, "Kelas belum tersedia, muat ulang halaman", Toast.LENGTH_SHORT).show()
+        } else {
+            seedStarterVideosToServer(classId, silent = false)
         }
-
-        val cal = java.util.Calendar.getInstance()
-        val fmt = java.text.SimpleDateFormat("d MMMM yyyy", java.util.Locale("id", "ID"))
-        binding.tvDateVideo1.text = "Diunggah hari ini • ${fmt.format(cal.time)}"
-        cal.add(java.util.Calendar.DAY_OF_YEAR, -2)
-        binding.tvDateVideo2.text = "Diunggah 2 hari lalu • ${fmt.format(cal.time)}"
-        cal.add(java.util.Calendar.DAY_OF_YEAR, -3)
-        binding.tvDateVideo3.text = "Diunggah 5 hari lalu • ${fmt.format(cal.time)}"
     }
 
     private fun resolveClassAndLoadVideos() {
@@ -154,8 +138,7 @@ class VideoPembelajaranActivity : AppCompatActivity() {
     private fun seedStarterVideosToServer(classId: String, silent: Boolean) {
         if (seedingInProgress) return
         seedingInProgress = true
-        binding.btnSeedStarterVideos.isEnabled = false
-        binding.btnSeedStarterVideos.text = "Menyimpan ke server..."
+        ui = ui.copy(seeding = true)
 
         lifecycleScope.launch {
             val specs = StarterVideos.forSubject(currentSubjectName)
@@ -194,287 +177,24 @@ class VideoPembelajaranActivity : AppCompatActivity() {
                 ).show()
             }
 
-            binding.btnSeedStarterVideos.isEnabled = true
-            binding.btnSeedStarterVideos.text = "Muat 3 Video Bawaan ke Kelas"
+            ui = ui.copy(seeding = false)
             seedingInProgress = false
             renderVideoList()
         }
     }
 
     private fun renderVideoList() {
-        dynamicVideoCards.forEach { (view, _) -> binding.llVideoContainer.removeView(view) }
-        dynamicVideoCards.clear()
-
-        when {
-            loadedVideos.isNotEmpty() -> {
-                binding.cardEmptyVideos.visibility = View.GONE
-                binding.cardVideo1.visibility = View.GONE
-                binding.cardVideo2.visibility = View.GONE
-                binding.cardVideo3.visibility = View.GONE
-                loadedVideos.forEachIndexed { index, video ->
-                    val card = buildVideoCard(video)
-                    binding.llVideoContainer.addView(card, DYNAMIC_INSERT_INDEX + index)
-                    dynamicVideoCards.add(card to video)
-                }
+        ui = ui.copy(
+            body = videoBody(loadedVideos.toList(), isTeacher, serverFetchSucceeded) {
+                starterCards(
+                    subject = currentSubjectName,
+                    now = Date(),
+                    today = { getString(R.string.video_ui_diunggah_hari_ini, it) },
+                    twoDays = { getString(R.string.video_ui_diunggah_2_hari, it) },
+                    fiveDays = { getString(R.string.video_ui_diunggah_5_hari, it) }
+                )
             }
-            isTeacher && serverFetchSucceeded -> {
-                // Guru yang menghapus seluruh video melihat status kosong dengan opsi muat ulang bawaan
-                binding.cardVideo1.visibility = View.GONE
-                binding.cardVideo2.visibility = View.GONE
-                binding.cardVideo3.visibility = View.GONE
-                binding.cardEmptyVideos.visibility = View.VISIBLE
-            }
-            else -> {
-                // Wali di kelas kosong atau mode offline tetap mendapat referensi materi bawaan
-                binding.cardEmptyVideos.visibility = View.GONE
-                adaptFallbackVideos(currentSubjectName)
-                binding.cardVideo1.visibility = View.VISIBLE
-                binding.cardVideo2.visibility = View.VISIBLE
-                binding.cardVideo3.visibility = View.VISIBLE
-            }
-        }
-
-        filterVideos(binding.etSearchVideo.text?.toString().orEmpty().trim())
-    }
-
-    private fun buildVideoCard(video: VideoItem): MaterialCardView {
-        val density = resources.displayMetrics.density
-        val balooFont = ResourcesCompat.getFont(this, R.font.baloo2)
-        val primaryPurple = ContextCompat.getColor(this, R.color.kibooz_primary_purple)
-
-        val card = MaterialCardView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                topMargin = (14 * density).toInt()
-            }
-            radius = 18 * density
-            cardElevation = 2 * density
-            setCardBackgroundColor(Color.WHITE)
-            strokeColor = Color.parseColor("#ECEAF5")
-            strokeWidth = (1 * density).toInt()
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { playVideo(video.videoUrl, video.title) }
-        }
-
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            val pad = (16 * density).toInt()
-            setPadding(pad, pad, pad, pad)
-        }
-
-        val headerRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-
-        val iconBadge = FrameLayout(this).apply {
-            val size = (38 * density).toInt()
-            layoutParams = LinearLayout.LayoutParams(size, size)
-            setBackgroundResource(R.drawable.bg_tag_lavender)
-        }
-        val videoIcon = ImageView(this).apply {
-            val iconSize = (20 * density).toInt()
-            layoutParams = FrameLayout.LayoutParams(iconSize, iconSize, Gravity.CENTER)
-            setImageResource(R.drawable.ic_video)
-            setColorFilter(primaryPurple)
-        }
-        iconBadge.addView(videoIcon)
-
-        val titleTv = TextView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginStart = (12 * density).toInt()
-            }
-            text = video.title
-            setTextColor(Color.parseColor("#221C38"))
-            textSize = 16f
-            maxLines = 2
-            ellipsize = TextUtils.TruncateAt.END
-            typeface = balooFont
-            paint.isFakeBoldText = true
-        }
-
-        headerRow.addView(iconBadge)
-        headerRow.addView(titleTv)
-        container.addView(headerRow)
-
-        val description = video.description?.trim()?.takeIf { it.isNotEmpty() }
-            ?: "Video materi pembelajaran si kecil"
-        val descTv = TextView(this).apply {
-            text = description
-            setTextColor(Color.parseColor("#75718E"))
-            textSize = 13f
-            typeface = balooFont
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                topMargin = (8 * density).toInt()
-            }
-        }
-        container.addView(descTv)
-
-        TimeFormat.localDate(video.createdAt)?.let { formattedDate ->
-            val dateRow = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    topMargin = (6 * density).toInt()
-                }
-            }
-            val calIcon = ImageView(this).apply {
-                val size = (14 * density).toInt()
-                layoutParams = LinearLayout.LayoutParams(size, size)
-                setImageResource(R.drawable.ic_calendar)
-                setColorFilter(Color.parseColor("#75718E"))
-            }
-            val dateTv = TextView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    marginStart = (6 * density).toInt()
-                }
-                text = "Diunggah $formattedDate"
-                setTextColor(Color.parseColor("#75718E"))
-                textSize = 12f
-                typeface = balooFont
-            }
-            dateRow.addView(calIcon)
-            dateRow.addView(dateTv)
-            container.addView(dateRow)
-        }
-
-        val actionRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                topMargin = (12 * density).toInt()
-            }
-        }
-
-        val playBtn = TextView(this).apply {
-            text = "Putar Video"
-            setTextColor(primaryPurple)
-            textSize = 13f
-            typeface = balooFont
-            paint.isFakeBoldText = true
-            setOnClickListener { playVideo(video.videoUrl, video.title) }
-        }
-
-        val spacer = View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(0, 0, 1f)
-        }
-
-        actionRow.addView(playBtn)
-        actionRow.addView(spacer)
-
-        if (isTeacher) {
-            val editChip = buildActionChip(
-                label = "Edit",
-                textColor = primaryPurple,
-                bgColor = Color.parseColor("#F1EEFD"),
-                font = balooFont,
-                density = density
-            ) { showVideoFormDialog(video) }
-            val deleteChip = buildActionChip(
-                label = "Hapus",
-                textColor = Color.parseColor("#DC2626"),
-                bgColor = Color.parseColor("#FEE2E2"),
-                font = balooFont,
-                density = density
-            ) { confirmDeleteVideo(video) }
-            actionRow.addView(editChip)
-            actionRow.addView(deleteChip)
-        }
-
-        val shareBtn = ImageView(this).apply {
-            val size = (28 * density).toInt()
-            val pad = (4 * density).toInt()
-            layoutParams = LinearLayout.LayoutParams(size, size)
-            setPadding(pad, pad, pad, pad)
-            setImageResource(R.drawable.ic_share)
-            setColorFilter(primaryPurple)
-            contentDescription = "Bagikan Video"
-            setOnClickListener { shareVideo(video.title, video.videoUrl) }
-        }
-        actionRow.addView(shareBtn)
-
-        container.addView(actionRow)
-        card.addView(container)
-        return card
-    }
-
-    private fun buildActionChip(
-        label: String,
-        textColor: Int,
-        bgColor: Int,
-        font: android.graphics.Typeface?,
-        density: Float,
-        onClick: () -> Unit
-    ): TextView = TextView(this).apply {
-        text = label
-        setTextColor(textColor)
-        textSize = 12f
-        typeface = font
-        paint.isFakeBoldText = true
-        val padH = (10 * density).toInt()
-        val padV = (4 * density).toInt()
-        setPadding(padH, padV, padH, padV)
-        background = GradientDrawable().apply {
-            cornerRadius = 12 * density
-            setColor(bgColor)
-        }
-        layoutParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply {
-            marginEnd = (8 * density).toInt()
-        }
-        setOnClickListener { onClick() }
-    }
-
-    private fun setupListeners(namaKelas: String) {
-        binding.ivBack.setOnClickListener { finish() }
-
-        binding.etSearchVideo.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                filterVideos(s?.toString().orEmpty().trim())
-            }
-            override fun afterTextChanged(s: Editable?) {}
-        })
-
-        binding.ivMenu.setOnClickListener {
-            Toast.makeText(this, "Opsi Video Kelas $namaKelas", Toast.LENGTH_SHORT).show()
-        }
-
-        binding.fabTambahVideo.setOnClickListener { showVideoFormDialog() }
-
-        binding.btnSeedStarterVideos.setOnClickListener {
-            val classId = activeClassId
-            if (classId.isNullOrBlank()) {
-                Toast.makeText(this, "Kelas belum tersedia, muat ulang halaman", Toast.LENGTH_SHORT).show()
-            } else {
-                seedStarterVideosToServer(classId, silent = false)
-            }
-        }
-
-        binding.btnShareVideo1.setOnClickListener { shareVideo(binding.tvTitleVideo1.text.toString(), videoUrl1) }
-        binding.btnShareVideo2.setOnClickListener { shareVideo(binding.tvTitleVideo2.text.toString(), videoUrl2) }
-        binding.btnShareVideo3.setOnClickListener { shareVideo(binding.tvTitleVideo3.text.toString(), videoUrl3) }
-
-        binding.cardVideo1.setOnClickListener { playVideo(videoUrl1, binding.tvTitleVideo1.text.toString()) }
-        binding.cardVideo2.setOnClickListener { playVideo(videoUrl2, binding.tvTitleVideo2.text.toString()) }
-        binding.cardVideo3.setOnClickListener { playVideo(videoUrl3, binding.tvTitleVideo3.text.toString()) }
+        )
     }
 
     private fun playVideo(url: String, title: String) {
@@ -638,32 +358,7 @@ class VideoPembelajaranActivity : AppCompatActivity() {
         startActivity(Intent.createChooser(shareIntent, "Bagikan Video Pembelajaran"))
     }
 
-    private fun filterVideos(query: String) {
-        if (dynamicVideoCards.isNotEmpty()) {
-            dynamicVideoCards.forEach { (card, video) ->
-                val matches = query.isEmpty() ||
-                    video.title.contains(query, ignoreCase = true) ||
-                    video.description.orEmpty().contains(query, ignoreCase = true)
-                card.visibility = if (matches) View.VISIBLE else View.GONE
-            }
-            return
-        }
-
-        if (isTeacher && serverFetchSucceeded) return
-
-        val fallbackCards = listOf(
-            binding.cardVideo1 to binding.tvTitleVideo1.text.toString(),
-            binding.cardVideo2 to binding.tvTitleVideo2.text.toString(),
-            binding.cardVideo3 to binding.tvTitleVideo3.text.toString()
-        )
-        fallbackCards.forEach { (card, title) ->
-            val matches = query.isEmpty() || title.contains(query, ignoreCase = true)
-            card.visibility = if (matches) View.VISIBLE else View.GONE
-        }
-    }
-
     private companion object {
-        const val DYNAMIC_INSERT_INDEX = 1
         const val PREFS_SEED_NAME = "kibooz_video_starter_seed"
         const val SEED_KEY_PREFIX = "seeded_"
     }

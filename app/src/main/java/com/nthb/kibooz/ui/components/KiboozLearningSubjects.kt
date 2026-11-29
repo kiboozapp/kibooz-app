@@ -56,7 +56,7 @@ private val HeaderShape = RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36
 internal val CurvedHeaderSubtitle = Color(0xFFE0DBF5)
 
 /**
- * Kepala ungu bergradasi dengan sudut bawah 36dp, sama dengan `bg_header_curved_purple`. Isinya disusun ke bawah, dan
+ * Kepala ungu bergradasi dengan sudut bawah 36dp, seperti kepala melengkung di layar XML dulu. Isinya disusun ke bawah, dan
  * [bottomPadding] dan [topPadding] menyesuaikan tinggi tiap layar.
  */
 @Composable
